@@ -154,6 +154,30 @@ const Sound = (() => {
     crash() { noise({ f: 900, f2: 60, dur: 0.6, vol: 0.6 }); tone({ f: 70, f2: 35, dur: 0.4, type: 'sine', vol: 0.5 }); },
     rumble() { noise({ f: 220, f2: 120, dur: 0.6, vol: 0.25 }); },
     click() { tone({ f: 880, dur: 0.05, type: 'triangle', vol: 0.12 }); },
+    boing() { tone({ f: 220, f2: 880, dur: 0.22, type: 'sine', vol: 0.25 }); tone({ f: 330, f2: 1100, dur: 0.18, type: 'triangle', vol: 0.1, at: 0.02 }); },
+    ladder() { tone({ f: 520, dur: 0.03, type: 'triangle', vol: 0.05 }); },
+    doubleJump() { tone({ f: 500, f2: 1000, dur: 0.12, type: 'square', vol: 0.09 }); noise({ filter: 'highpass', f: 3000, dur: 0.12, vol: 0.06 }); },
+    quizOpen() { ['C5', 'E5', 'G5', 'C6'].forEach((n, i) => tone({ f: N(n), dur: 0.12, type: 'triangle', vol: 0.12, at: i * 0.06 })); },
+    correct() { ['C5', 'E5', 'G5'].forEach((n, i) => tone({ f: N(n), dur: 0.18, type: 'square', vol: 0.1, at: i * 0.11 })); tone({ f: N('C6'), dur: 0.35, type: 'triangle', vol: 0.12, at: 0.33 }); },
+    wrong() { tone({ f: 330, f2: 260, dur: 0.18, type: 'triangle', vol: 0.12 }); tone({ f: 262, f2: 220, dur: 0.22, type: 'triangle', vol: 0.1, at: 0.14 }); },
+    found() { tone({ f: N('E6'), dur: 0.1, type: 'triangle', vol: 0.14 }); tone({ f: N('A6'), dur: 0.16, type: 'triangle', vol: 0.12, at: 0.07 }); },
+    flip() { noise({ filter: 'bandpass', f: 2600, dur: 0.06, vol: 0.18, q: 1.5 }); },
+    step() { tone({ f: 660, dur: 0.04, type: 'triangle', vol: 0.06 }); },
+    sticker() {
+      ['G5', 'C6', 'E6', 'G6'].forEach((n, i) => tone({ f: N(n), dur: 0.16, type: 'square', vol: 0.08, at: i * 0.08 }));
+      noise({ filter: 'highpass', f: 6000, dur: 0.5, vol: 0.05, at: 0.25 });
+    },
+    transform() {
+      tone({ f: 120, f2: 900, dur: 0.9, type: 'sawtooth', vol: 0.06 });
+      noise({ filter: 'bandpass', f: 400, f2: 4000, dur: 0.9, vol: 0.12 });
+      [0, 0.22, 0.44].forEach((d) => tone({ f: 90, f2: 50, dur: 0.15, type: 'sine', vol: 0.45, at: d }));
+    },
+    drum() { [0, 0.12, 0.24, 0.36].forEach((d, i) => { tone({ f: i % 2 ? 110 : 85, f2: 45, dur: 0.12, type: 'sine', vol: 0.5, at: d }); noise({ f: 500, dur: 0.06, vol: 0.2, at: d }); }); },
+    great() {
+      ['C5', 'E5', 'G5', 'C6', 'E6', 'G6', 'C7'].forEach((n, i) => tone({ f: N(n), dur: 0.22, type: 'square', vol: 0.08, at: i * 0.1 }));
+      ['C4', 'G4', 'C5', 'E5'].forEach((n) => tone({ f: N(n), dur: 1.4, type: 'triangle', vol: 0.07, at: 0.7 }));
+    },
+    combo() { tone({ f: 1320, dur: 0.05, type: 'square', vol: 0.05 }); },
     win() { ['C5', 'E5', 'G5', 'C6', 'G5', 'C6', 'E6'].forEach((n, i) => tone({ f: N(n), dur: 0.2, type: 'square', vol: 0.09, at: i * 0.12 })); },
   };
 
@@ -206,6 +230,30 @@ const Sound = (() => {
       melody: 'C5 E5 G5 C6 G5 E5 C5 E5 D5 F5 A5 D6 A5 F5 D5 F5 E5 G5 B5 E6 B5 G5 E5 G5 F5 A5 C6 F6 G5 B5 D6 G6',
       bass: 'C3 . C3 . C3 . C3 . D3 . D3 . D3 . D3 . E3 . E3 . E3 . E3 . F3 . F3 . G3 . G3 .',
       drum: 'khshkhshkhshkhsh',
+    },
+    mushroom: {
+      bpm: 108, lead: 'triangle',
+      melody: 'E5 G5 B5 . A5 G5 E5 . D5 E5 G5 . E5 D5 B4 . C5 E5 G5 . B5 A5 G5 E5 F#5 - E5 . . . . .',
+      bass: 'E3 . B2 . E3 . B2 . G2 . D3 . G2 . D3 . A2 . E3 . A2 . E3 . B2 . F#3 . B2 . D#3 .',
+      drum: 'k..h.sh.k.hh.sh.',
+    },
+    dino: {
+      bpm: 118, lead: 'square',
+      melody: 'G4 . G4 C5 . D5 E5 . D5 . C5 . A4 . G4 . A4 . A4 D5 . E5 F5 . E5 D5 C5 . D5 - - .',
+      bass: 'C3 . G2 . C3 G2 C3 . F2 . C3 . F2 C3 F2 . D3 . A2 . D3 A2 D3 . G2 . D3 . G2 . B2 .',
+      drum: 'k.hsk.hsk.hsk.hh',
+    },
+    candy: {
+      bpm: 128, lead: 'square',
+      melody: 'C6 . A5 . F5 A5 C6 . D6 . C6 A5 G5 . F5 . A5 . C6 . F6 . E6 D6 C6 . A5 G5 F5 - - .',
+      bass: 'F3 . C3 . F3 . C3 . Bb2 . F3 . Bb2 . F3 . C3 . G3 . C3 . E3 . F3 . C3 . F3 . . .',
+      drum: 'k.h.s.hhk.h.s.h.',
+    },
+    mini: {
+      bpm: 96, lead: 'triangle',
+      melody: 'C5 . E5 . G5 . E5 . F5 . A5 . G5 . . . E5 . G5 . C6 . B5 . A5 . G5 . E5 . . .',
+      bass: 'C3 . . . G2 . . . F2 . . . C3 . . . A2 . . . E3 . . . F2 . . . G2 . . .',
+      drum: 'k...h...k...h...',
     },
     win: {
       bpm: 104, lead: 'square',
