@@ -8,7 +8,7 @@
 <meta name="description" content="진우를 위한 2D 땅파기 모험 게임. 땅을 쾅쾅 부수며 내려가 왕바나나를 찾고 대왕바나나를 되찾아요.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Black+Han+Sans&family=Jua&display=swap">
 <style>
   /* 레이아웃: 화면을 가득 채운 게임 캔버스 위에, 두꺼운 갈색 테두리의 스티커 같은 패널과 버튼 */
   :root {
@@ -25,6 +25,7 @@
     --dim: rgba(20, 12, 8, 0.52);
     --font-display: "Black Han Sans", "Jua", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
     --font-ui: "Jua", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    --font-en: "Andika", "Comic Sans MS", "Trebuchet MS", "Helvetica Neue", Arial, sans-serif; /* 아이들이 읽기 쉬운 글씨 (a, g 모양이 손글씨와 같아요) */
     --tb: clamp(74px, 15vmin, 112px);
     --ts: calc(var(--tb) * 0.72);
     --dp: clamp(140px, 32vmin, 200px);
@@ -237,6 +238,24 @@
   .pc-name { font-size: 20px; }
   .pc-desc { font-size: 14px; color: var(--muted); }
   .pc-count { font-size: 14px; background: var(--paper-2); border-radius: 999px; padding: 2px 10px; }
+  .play-group { grid-column: 1 / -1; margin: 4px 0 -4px; font-size: 21px; font-weight: normal; display: flex; align-items: center; gap: 6px; }
+  .play-group::after { content: ""; flex: 1; border-bottom: 3px dotted rgba(43, 29, 20, 0.3); margin-left: 6px; }
+
+  /* ---------- 노래방 ---------- */
+  .btn-sing { background: #ffc2e0; }
+  .btn-sing:hover { background: #ffd3e8; }
+  .sing-cv { display: block; width: 100%; aspect-ratio: 16 / 7; max-height: 40vh; border: 3px solid var(--ink); border-radius: 18px; touch-action: none; cursor: pointer; background: #3a2a55; }
+  .sing-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+  .sing-song {
+    display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px 10px; font-family: var(--font-ui); color: var(--ink);
+    background: #ffffff; border: 3px solid var(--ink); border-radius: 18px; box-shadow: 0 4px 0 var(--ink); cursor: pointer; text-align: center;
+  }
+  .sing-song:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+  .sing-song:focus-visible { outline: 4px solid var(--sky); outline-offset: 3px; }
+  .sing-song.on { background: var(--banana); }
+  .sing-song.on .ss-icon { animation: bob 0.45s ease-in-out infinite alternate; }
+  .ss-icon { font-size: 34px; line-height: 1.1; }
+  .ss-name { font-size: 16px; line-height: 1.2; }
 
   /* ---------- 스티커북 ---------- */
   .sticker-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
@@ -305,11 +324,14 @@
   .diff-wrap figcaption { font-size: 15px; color: var(--muted); }
   .diff-cv { width: 100%; max-width: 360px; aspect-ratio: 320 / 220; border: 3px solid var(--ink); border-radius: 14px; touch-action: none; cursor: pointer; background: #dff6ff; }
   .mini-tools { justify-content: center; }
-  .maze-wrap { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: center; }
-  .maze-cv { width: min(360px, 78vmin); max-width: 100%; aspect-ratio: 1; border: 3px solid var(--ink); border-radius: 14px; touch-action: none; background: #e9f9df; }
-  .maze-pad { display: grid; grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(3, 64px); gap: 6px; }
-  .maze-pad .btn { padding: 0; font-size: 24px; min-height: 0; }
-  .mz-up { grid-column: 2; grid-row: 1; } .mz-left { grid-column: 1; grid-row: 2; } .mz-right { grid-column: 3; grid-row: 2; } .mz-down { grid-column: 2; grid-row: 3; }
+  .maze-wrap { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; justify-content: center; }
+  .maze-cv {
+    width: min(500px, 100%, calc(100vh - 250px)); min-width: min(280px, 100%); aspect-ratio: 1; border: 4px solid #2f7d44; border-radius: 16px;
+    touch-action: none; background: #e6f9d8; cursor: crosshair; box-shadow: 0 5px 0 rgba(43, 29, 20, 0.45);
+  }
+  .maze-side { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; max-width: 260px; }
+  .maze-tip { margin: 0; font-size: 18px; line-height: 1.4; }
+  .maze-tip b { font-weight: normal; background: #ffcf3f; border: 2px solid var(--ink); border-radius: 8px; padding: 0 6px; }
   .mem-grid { display: grid; gap: 10px; justify-content: center; }
   .mem-grid.cols-3 { grid-template-columns: repeat(3, minmax(70px, 110px)); }
   .mem-grid.cols-4 { grid-template-columns: repeat(4, minmax(64px, 100px)); }
@@ -324,6 +346,38 @@
   .mem-card.open .mem-face { display: inline; }
   .mem-card.open .mem-back { display: none; }
   .mem-card.done { background: #c8f0b8; box-shadow: 0 2px 0 var(--ink); }
+  .en-stage { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 18px; background: #ffffff; border: 3px solid var(--ink); border-radius: 18px; padding: 12px 14px; }
+  .en-pic { font-size: clamp(30px, 6vmin, 44px); line-height: 1.15; letter-spacing: 2px; text-align: center; }
+  .en-pic.big { font-size: clamp(64px, 14vmin, 104px); }
+  .en-pic.small { font-size: clamp(20px, 3.4vmin, 26px); }
+  .en-pic.many { font-size: clamp(22px, 4.2vmin, 32px); display: inline-grid; grid-template-columns: repeat(3, auto); justify-content: center; gap: 0 2px; letter-spacing: 0; }
+  .en-choice .en-pic.big { font-size: clamp(48px, 9vmin, 66px); }
+  .en-word { font-family: var(--font-en); font-weight: 700; font-size: clamp(28px, 5.6vmin, 40px); letter-spacing: 1px; color: #23408e; }
+  .en-word.big { font-size: clamp(52px, 11vmin, 84px); letter-spacing: 3px; }
+  .en-sentence { margin: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; }
+  .en-tok {
+    font-family: var(--font-en); font-weight: 700; font-size: clamp(30px, 6.2vmin, 46px); color: #23408e; background: none; border: 0;
+    border-bottom: 4px dotted rgba(35, 64, 142, 0.35); padding: 0 2px; cursor: pointer; line-height: 1.25;
+  }
+  .en-tok:active { background: #fff1a8; border-radius: 8px; }
+  .en-tok:focus-visible { outline: 3px solid var(--sky); border-radius: 6px; }
+  .say-btn { background: #d7f0ff; font-size: 19px; }
+  .en-choices.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .en-choice { min-height: 86px; display: flex; align-items: center; justify-content: center; }
+  .en-choice.word { font-family: var(--font-en); text-transform: none; }
+  .ord-slots, .ord-pool { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+  .ord-slot {
+    min-width: 76px; min-height: 64px; padding: 4px 12px; border: 3px dashed rgba(43, 29, 20, 0.45); border-radius: 14px; background: #fff7d6;
+    font-family: var(--font-en); font-weight: 700; font-size: clamp(26px, 5vmin, 36px); color: #23408e; cursor: pointer;
+  }
+  .ord-slots.letters .ord-slot, .ord-pool.letters .ord-tile { min-width: 72px; font-size: clamp(34px, 7vmin, 48px); }
+  .ord-slot.filled { border-style: solid; border-color: var(--ink); background: #ffffff; box-shadow: 0 3px 0 var(--ink); }
+  .ord-slot.right { background: #9be38a; cursor: default; }
+  .ord-slot.wrong { background: #ffd6d6; animation: shake 0.3s; }
+  .ord-slot:focus-visible { outline: 4px solid var(--sky); outline-offset: 2px; }
+  .ord-tile { font-family: var(--font-en); font-weight: 700; font-size: clamp(24px, 4.6vmin, 34px); color: #23408e; min-height: 60px; min-width: 64px; padding: 6px 16px; }
+  .ord-tile small { position: absolute; top: 2px; left: 6px; font-family: var(--font-ui); font-weight: normal; font-size: 12px; color: var(--muted); }
+  .ord-tile.used { visibility: hidden; }
   .mini-win { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 8px; text-align: center; overflow: hidden; }
   .win-burst { font-size: 64px; animation: pop 0.6s ease-out; }
   .win-title { margin: 0; font-family: var(--font-display); font-size: clamp(36px, 7vmin, 52px); color: #b3243b; }
@@ -408,7 +462,16 @@
     .layer { min-height: 54px; padding: 6px 12px; }
     .layer-name { font-size: 18px; }
     .q-choice { min-height: 56px; }
-    .maze-pad { grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(3, 52px); }
+    .en-choice { min-height: 64px; }
+    .en-pic.big { font-size: 54px; }
+    .en-word.big { font-size: 44px; }
+    .en-tok { font-size: 28px; }
+    .en-stage { padding: 6px 10px; }
+    .ord-slot { min-height: 50px; }
+    .ord-tile { min-height: 48px; }
+    .maze-cv { width: min(500px, 100%, calc(100vh - 156px)); min-width: 200px; }
+    .maze-tip { font-size: 15px; }
+    #scr-mini .mini-ask { font-size: 18px; }
     /* 낮은 가로 화면: 처음 화면 버튼을 한 줄로 흘려서 모두 보이게 */
     .title-wrap { width: clamp(360px, calc(74vw - 130px), 600px); } /* 오른쪽의 뭉치와 겹치지 않게 */
     .title-menu { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -419,6 +482,10 @@
     .name-ribbon { margin-bottom: -2px; }
   }
   @media (max-height: 460px) and (min-width: 640px) {
+    .sing-list { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+    .ss-icon { font-size: 26px; }
+    .ss-name { font-size: 14px; }
+    .sing-cv { max-height: 46vh; }
     .play-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
     .pc-desc { display: none; }
     .play-card { padding: 10px 6px; }
@@ -430,7 +497,7 @@
     .q-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (prefers-reduced-motion: reduce) {
-    .layer.next, .tb-super.ready, .sticker.fresh, .win-burst, .confetti i { animation: none; }
+    .layer.next, .tb-super.ready, .sticker.fresh, .win-burst, .confetti i, .sing-song.on .ss-icon { animation: none; }
     .btn, .layer, #toast { transition: none; }
   }
 </style>
@@ -470,10 +537,11 @@
         <button class="btn btn-big" type="button" data-act="start" data-primary>모험 시작 ▶</button>
         <div class="row">
           <button class="btn btn-fun" type="button" data-act="play">놀이방</button>
+          <button class="btn btn-sing" type="button" data-act="sing">노래방 🎵</button>
           <button class="btn btn-fun" type="button" data-act="stickers">스티커북<span id="sticker-new" class="badge-new" hidden>새것!</span></button>
-          <button class="btn" type="button" data-act="closet">옷장</button>
         </div>
         <div class="row">
+          <button class="btn" type="button" data-act="closet">옷장</button>
           <button class="btn" type="button" data-act="help">조작 방법</button>
           <button class="btn" type="button" data-act="settings">설정</button>
         </div>
@@ -591,11 +659,29 @@
     </div>
   </section>
 
+  <section id="scr-sing" class="screen modal" aria-label="노래방" hidden>
+    <div class="panel wide sing-panel">
+      <div class="panel-head">
+        <h2 id="sing-title">노래방</h2>
+        <div id="sing-speed" class="seg" role="group" aria-label="빠르기">
+          <button type="button" data-sp="0.75">🐢 느리게</button><button type="button" data-sp="1">보통</button><button type="button" data-sp="1.35">🐇 빠르게</button>
+        </div>
+      </div>
+      <canvas id="sing-cv" class="sing-cv" aria-label="뭉치와 아기 뭉치가 춤추는 무대예요. 누르면 종소리가 나요."></canvas>
+      <div id="sing-list" class="sing-list"></div>
+      <p class="note">가사 없이 가락만 나와요. 다 같이 불러 보고, 무대를 톡톡 누르면 노래에 맞는 종소리가 나요!</p>
+      <div class="row">
+        <button class="btn btn-big" type="button" data-act="title" data-primary>처음 화면</button>
+        <button class="btn" type="button" id="sing-stop">⏹ 노래 멈춤</button>
+      </div>
+    </div>
+  </section>
+
   <section id="scr-stickers" class="screen modal" aria-label="스티커북" hidden>
     <div class="panel wide">
       <div class="sticker-top">
         <h2>스티커북</h2>
-        <span class="pill"><span aria-hidden="true">🏅</span><b id="sticker-count">0 / 24</b></span>
+        <span class="pill"><span aria-hidden="true">🏅</span><b id="sticker-count">0 / 27</b></span>
       </div>
       <p id="sticker-rank" class="sticker-rank"></p>
       <div class="progress" aria-hidden="true"><i id="sticker-bar"></i></div>
@@ -624,6 +710,7 @@
     <div class="panel">
       <h2>설정</h2>
       <label class="field" for="set-name"><span>이름</span><input id="set-name" type="text" maxlength="10" autocomplete="off" spellcheck="false" placeholder="이름을 써 주세요"></label>
+      <label class="field" for="set-friend"><span>같이 노는 동생·친구</span><input id="set-friend" type="text" maxlength="10" autocomplete="off" spellcheck="false" placeholder="노래방에 나와요"></label>
       <div class="toggles">
         <label><input type="checkbox" id="set-sfx"> 효과음</label>
         <label><input type="checkbox" id="set-music"> 배경음악</label>
@@ -714,8 +801,10 @@
 <script src="js/audio.js"></script>
 <script src="js/input.js"></script>
 <script src="js/art.js"></script>
+<script src="js/english.js"></script>
 <script src="js/minigames.js"></script>
 <script src="js/game.js"></script>
+<script src="js/sing.js"></script>
 <script src="js/ui.js"></script>
 </body>
 </html>

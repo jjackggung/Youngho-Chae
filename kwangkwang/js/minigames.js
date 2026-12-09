@@ -1,15 +1,19 @@
-// 놀이 문제: 더하기, 빼기, 틀린 그림 찾기, 미로 찾기, 짝 맞추기
+// 놀이 문제: 더하기, 빼기, 영어 단어·문장·순서, 틀린 그림 찾기, 미로 찾기, 짝 맞추기
 // 틀려도 괜찮아요. 몇 번이든 다시 할 수 있고, 힌트가 나와요.
 'use strict';
 
 const MiniGames = (() => {
   const GAMES = {
-    add: { name: '더하기 퀴즈', icon: '➕', desc: '바나나를 세어서 더해요' },
-    sub: { name: '빼기 퀴즈', icon: '➖', desc: '먹고 남은 바나나는 몇 개?' },
-    diff: { name: '틀린 그림 찾기', icon: '🔍', desc: '두 그림에서 다른 곳 찾기' },
-    maze: { name: '미로 찾기', icon: '🌀', desc: '뭉치가 왕바나나까지 가요' },
-    memory: { name: '짝 맞추기', icon: '🃏', desc: '같은 그림 카드 찾기' },
+    add: { name: '더하기 퀴즈', icon: '➕', desc: '바나나를 세어서 더해요', group: 'math' },
+    sub: { name: '빼기 퀴즈', icon: '➖', desc: '먹고 남은 바나나는 몇 개?', group: 'math' },
+    word: { name: '영어 단어', icon: '🔤', desc: '그림과 영어 단어 짝짓기', group: 'english' },
+    sentence: { name: '영어 문장', icon: '📖', desc: '문장을 읽고 그림 고르기', group: 'english' },
+    order: { name: '영어 순서', icon: '🧩', desc: '알파벳·단어를 순서대로', group: 'english' },
+    diff: { name: '틀린 그림 찾기', icon: '🔍', desc: '두 그림에서 다른 곳 찾기', group: 'play' },
+    maze: { name: '미로 찾기', icon: '🌀', desc: '손가락으로 길을 그려요', group: 'play' },
+    memory: { name: '짝 맞추기', icon: '🃏', desc: '같은 그림 카드 찾기', group: 'play' },
   };
+  const GROUPS = [['math', '수학', '🔢'], ['english', '영어', '🔤'], ['play', '놀이', '🎈']];
   const PRAISE = ['딩동댕! 맞았어!', '우와, 대단해!', '정답이야!', '최고야!', '똑똑하다!'];
   let el = null, cur = null, keyHandler = null;
 
@@ -41,6 +45,8 @@ const MiniGames = (() => {
     el.root.hidden = false;
     sfx('quizOpen');
     if (type === 'add' || type === 'sub') startMath(type);
+    else if (type === 'word' || type === 'sentence') startEnglishChoice(type);
+    else if (type === 'order') startOrder();
     else if (type === 'diff') startDiff();
     else if (type === 'maze') startMaze();
     else startMemory();
@@ -185,6 +191,156 @@ const MiniGames = (() => {
       if (btns[n]) pick(btns[n]);
       return true;
     });
+  }
+
+  // ---------------- 영어: 단어 · 문장 (보고 고르기) ----------------
+  const sayEn = (t, slow) => { try { Voice.sayEn(t, slow); } catch (e) { /* 무시 */ } };
+  const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  function picHtml(p) {
+    const one = p.n > 3 ? `<span>${p.e}</span>` : p.e; // 넷 이상이면 두 줄로 나눠 세기 쉽게
+    return `<span class="en-pic${p.size ? ' ' + p.size : ''}${p.n > 3 ? ' many' : ''}" aria-hidden="true">${one.repeat(p.n)}</span>`;
+  }
+  function startEnglishChoice(kind) {
+    const c = cur, lv = c.level, total = 3;
+    let idx = 0;
+    setStars(0, total);
+    const next = () => {
+      let q, show, en, good, ask, voice;
+      if (kind === 'word') {
+        q = English.wordQuestion(lv, idx);
+        en = q.word; good = `${q.word} = ${q.ko}`;
+        if (q.toWord) {
+          ask = '그림에 맞는 영어 단어를 골라요!'; voice = '그림에 맞는 영어 단어를 골라 봐!';
+          show = `<span class="en-pic big" aria-hidden="true">${q.pic}</span>`;
+        } else {
+          ask = '영어 단어를 읽고 맞는 그림을 골라요!'; voice = '영어 단어를 읽고 맞는 그림을 골라 봐!';
+          show = `<span class="en-word big">${esc(q.word)}</span>`;
+        }
+      } else {
+        q = English.sentenceQuestion(lv);
+        en = q.text; good = `${q.text} → ${q.ko}`;
+        ask = '영어 문장을 읽고 맞는 그림을 골라요! 단어를 누르면 읽어 줘요.'; voice = '영어 문장을 읽고 맞는 그림을 골라 봐!';
+        show = '<p class="en-sentence">' + q.text.split(' ').map((w) => `<button type="button" class="en-tok" data-w="${esc(w.replace(/[.!?]/g, ''))}">${esc(w)}</button>`).join(' ') + '</p>';
+      }
+      el.ask.textContent = ask;
+      const pics = kind === 'sentence' || !q.toWord;
+      const choices = q.choices.map((ch, i) => {
+        const inner = pics ? (kind === 'sentence' ? picHtml(ch.pic) : `<span class="en-pic" aria-hidden="true">${ch.pic}</span>`) : `<span class="en-word">${esc(ch.en)}</span>`;
+        const label = pics ? `그림 ${i + 1}` : ch.en;
+        return `<button class="btn q-choice en-choice${pics ? ' pic' : ' word'}" type="button" data-ok="${ch.ok ? 1 : 0}" aria-label="${esc(label)}"><small>${i + 1}</small>${inner}</button>`;
+      }).join('');
+      el.body.innerHTML =
+        `<div class="en-stage">${show}<button class="btn say-btn" type="button" data-say aria-label="영어로 듣기">🔊 듣기</button></div>` +
+        `<div class="q-choices en-choices n${q.choices.length}">${choices}</div>`;
+      feedback(kind === 'sentence' ? '모르는 단어는 눌러서 들어 봐요.' : '🔊 듣기를 누르면 영어로 읽어 줘요.', false);
+      say(voice);
+      el.body.querySelector('[data-say]').addEventListener('click', () => { sfx('click'); sayEn(en, true); });
+      el.body.querySelectorAll('.en-tok').forEach((b) => b.addEventListener('click', () => { sfx('step'); sayEn(b.dataset.w, true); }));
+      let solved = false;
+      const pick = (btn) => {
+        if (solved || btn.disabled) return;
+        if (btn.dataset.ok === '1') {
+          solved = true;
+          btn.classList.add('right');
+          idx++; setStars(idx, total);
+          const p = PRAISE[Math.floor(Math.random() * PRAISE.length)];
+          feedback(`${p} ${good}`, true); sfx('correct');
+          sayEn(en);
+          el.body.querySelectorAll('.q-choice').forEach((b2) => { b2.disabled = true; });
+          later(() => { if (idx >= total) finish(kind === 'word' ? '영어 단어를 모두 맞혔어요!' : '영어 문장을 모두 읽었어요!'); else next(); }, kind === 'sentence' ? 2300 : 1700);
+        } else {
+          btn.classList.add('wrong'); btn.disabled = true;
+          sfx('wrong');
+          feedback('괜찮아! 한 번 더 들어 보고 골라 봐요.', false);
+          later(() => sayEn(en, true), 350);
+        }
+      };
+      el.body.querySelectorAll('.q-choice').forEach((b2) => b2.addEventListener('click', () => pick(b2)));
+      const first = el.body.querySelector('.q-choice');
+      if (first && Input.device !== 'touch') setTimeout(() => { try { first.focus({ preventScroll: true }); } catch (e) { /* 무시 */ } }, 50);
+      c.answer = () => el.body.querySelector('.q-choice[data-ok="1"]');
+      onKeysMath(pick);
+    };
+    next();
+  }
+
+  // ---------------- 영어: 순서대로 놓기 ----------------
+  function startOrder() {
+    const c = cur, lv = c.level, total = 3;
+    let idx = 0;
+    setStars(0, total);
+    const next = () => {
+      const q = English.orderQuestion(lv);
+      const letters = q.mode === 'letters';
+      el.ask.textContent = letters ? '알파벳을 순서대로 눌러서 영어 단어를 만들어요!' : '단어를 순서대로 눌러서 문장을 만들어요!';
+      const slots = q.tokens.map(() => null); // 칸마다 놓인 조각 번호
+      const locked = q.tokens.map(() => false);
+      el.body.innerHTML =
+        `<div class="en-stage"><span class="en-pic big" aria-hidden="true">${q.pic}</span><button class="btn say-btn" type="button" data-say aria-label="영어로 듣기">🔊 듣기</button></div>` +
+        `<div class="ord-slots${letters ? ' letters' : ''}">` + q.tokens.map((t, i) => `<button type="button" class="ord-slot" data-i="${i}" aria-label="${i + 1}번째 칸"></button>`).join('') + '</div>' +
+        `<div class="ord-pool${letters ? ' letters' : ''}">` + q.pool.map((t, i) => `<button type="button" class="btn ord-tile" data-t="${i}"><small>${i + 1}</small>${esc(t)}</button>`).join('') + '</div>';
+      const slotEls = [...el.body.querySelectorAll('.ord-slot')], tileEls = [...el.body.querySelectorAll('.ord-tile')];
+      feedback(letters ? `${q.ko}! 영어로는 어떻게 쓸까요?` : `${q.ko} 영어로 만들어 봐요.`, false);
+      say(letters ? `${q.ko}! 알파벳을 순서대로 놓아 봐!` : '단어를 순서대로 놓아서 문장을 만들어 봐!');
+      el.body.querySelector('[data-say]').addEventListener('click', () => { sfx('click'); sayEn(q.text, true); });
+      let solved = false;
+      const render = () => {
+        slotEls.forEach((s2, i) => {
+          const ti = slots[i];
+          s2.textContent = ti === null ? '' : q.pool[ti];
+          s2.classList.toggle('filled', ti !== null);
+          s2.classList.toggle('right', locked[i]);
+        });
+        tileEls.forEach((t2, i) => { t2.classList.toggle('used', slots.includes(i)); t2.disabled = slots.includes(i) || solved; });
+      };
+      const check = () => {
+        if (slots.includes(null)) return;
+        const ok = slots.map((ti, i) => q.pool[ti] === q.tokens[i]);
+        if (ok.every(Boolean)) {
+          solved = true;
+          locked.fill(true); render();
+          idx++; setStars(idx, total);
+          const p = PRAISE[Math.floor(Math.random() * PRAISE.length)];
+          feedback(`${p} ${q.text} = ${q.ko}`, true); sfx('correct');
+          sayEn(letters ? `${q.tokens.join(', ')}. ${q.text}!` : q.text);
+          later(() => { if (idx >= total) finish(letters ? '영어 단어를 모두 만들었어요!' : '영어 문장을 모두 만들었어요!'); else next(); }, letters ? 2600 : 2400);
+          return;
+        }
+        // 맞게 놓은 칸은 초록색으로 남고, 틀린 칸만 흔들리고 돌아가요
+        ok.forEach((v, i) => { if (v) locked[i] = true; else slotEls[i].classList.add('wrong'); });
+        sfx('wrong');
+        feedback('아깝다! 초록 칸은 맞았어요. 나머지를 다시 놓아 봐요.', false);
+        render();
+        later(() => {
+          ok.forEach((v, i) => { if (!v) { slots[i] = null; slotEls[i].classList.remove('wrong'); } });
+          render();
+        }, 650);
+      };
+      const place = (ti) => {
+        if (solved || slots.includes(ti)) return;
+        const i = slots.indexOf(null);
+        if (i < 0) return;
+        slots[i] = ti; sfx('pop');
+        if (letters) sayEn(q.pool[ti]);
+        render(); check();
+      };
+      const unplace = (i) => {
+        if (solved || locked[i] || slots[i] === null) return;
+        slots[i] = null; sfx('flip'); render();
+      };
+      tileEls.forEach((t2, i) => t2.addEventListener('click', () => place(i)));
+      slotEls.forEach((s2, i) => s2.addEventListener('click', () => unplace(i)));
+      c.order = { q, slots, place, unplace };
+      render();
+      if (keyHandler) window.removeEventListener('keydown', keyHandler, true);
+      onKeys((e) => {
+        const n = /^(Digit|Numpad)([1-9])$/.exec(e.code);
+        if (n) { const ti = +n[2] - 1; if (ti < q.pool.length) place(ti); return true; }
+        if (e.code === 'Backspace') { for (let i = slots.length - 1; i >= 0; i--) if (slots[i] !== null && !locked[i]) { unplace(i); break; } return true; }
+        return false;
+      });
+    };
+    next();
   }
 
   // ---------------- 틀린 그림 찾기 ----------------
@@ -384,99 +540,263 @@ const MiniGames = (() => {
     });
   }
 
-  // ---------------- 미로 찾기 ----------------
+  // ---------------- 미로 찾기: 손가락(또는 마우스)으로 길을 그려요 ----------------
+  const MZ_D = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // 위, 오른쪽, 아래, 왼쪽 (벽 순서와 같아요)
   function makeMaze(n) {
     const cells = [];
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) cells.push({ x, y, w: [true, true, true, true], seen: false });
     const at = (x, y) => (x < 0 || y < 0 || x >= n || y >= n ? null : cells[y * n + x]);
     const stack = [at(0, 0)]; stack[0].seen = true;
-    const D = [[0, -1, 0, 2], [1, 0, 1, 3], [0, 1, 2, 0], [-1, 0, 3, 1]];
     while (stack.length) {
       const c = stack[stack.length - 1];
-      const opts = D.map((d) => [d, at(c.x + d[0], c.y + d[1])]).filter(([, nb]) => nb && !nb.seen);
+      const opts = [0, 1, 2, 3].map((d) => [d, at(c.x + MZ_D[d][0], c.y + MZ_D[d][1])]).filter(([, nb]) => nb && !nb.seen);
       if (!opts.length) { stack.pop(); continue; }
       const [d, nb] = opts[Math.floor(Math.random() * opts.length)];
-      c.w[d[2]] = false; nb.w[d[3]] = false; nb.seen = true; stack.push(nb);
+      c.w[d] = false; nb.w[(d + 2) % 4] = false; nb.seen = true; stack.push(nb);
     }
     return { n, cells, at };
   }
+  // 출발점에서 모든 칸까지 길 찾기 (가장 먼 칸, 정답 길)
+  function mazeBfs(mz, sx, sy) {
+    const n = mz.n, dist = new Array(n * n).fill(-1), prev = new Array(n * n).fill(-1);
+    const q = [sy * n + sx]; dist[q[0]] = 0;
+    for (let h = 0; h < q.length; h++) {
+      const i = q[h], c = mz.cells[i];
+      for (let d = 0; d < 4; d++) {
+        if (c.w[d]) continue;
+        const j = (c.y + MZ_D[d][1]) * n + c.x + MZ_D[d][0];
+        if (dist[j] < 0) { dist[j] = dist[i] + 1; prev[j] = i; q.push(j); }
+      }
+    }
+    return { dist, prev };
+  }
   function startMaze() {
-    const c = cur;
-    const n = c.level === 1 ? 5 : c.level === 2 ? 7 : 9;
-    const mz = makeMaze(n);
-    const pos = { x: 0, y: 0 }, goal = { x: n - 1, y: n - 1 };
-    c.mz = mz; c.pos = pos; c.goal = goal;
-    const trail = [{ x: 0, y: 0 }];
-    let done = false;
-    el.ask.textContent = '뭉치를 움직여서 왕바나나까지 데려가요!';
+    const c = cur, lv = c.level;
+    el.ask.textContent = '뭉치에서 왕바나나까지 손가락으로 길을 쭉 그려요!';
     el.stars.textContent = '';
     el.body.innerHTML =
-      '<div class="maze-wrap"><canvas class="maze-cv" aria-label="미로"></canvas>' +
-      '<div class="maze-pad" aria-label="방향 버튼">' +
-      '<button class="btn mz-up" type="button" data-d="up" aria-label="위">▲</button>' +
-      '<button class="btn mz-left" type="button" data-d="left" aria-label="왼쪽">◀</button>' +
-      '<button class="btn mz-right" type="button" data-d="right" aria-label="오른쪽">▶</button>' +
-      '<button class="btn mz-down" type="button" data-d="down" aria-label="아래">▼</button>' +
+      '<div class="maze-wrap"><canvas class="maze-cv" aria-label="미로. 뭉치에서부터 왕바나나까지 길을 그려요"></canvas>' +
+      '<div class="maze-side">' +
+      '<p class="maze-tip"><b>노란 선</b>을 뭉치에서부터 쭉 끌어요. 뒤로 가면 지워져요.</p>' +
+      '<div class="row"><button class="btn" type="button" data-mz-hint>힌트 보기</button><button class="btn" type="button" data-mz-reset>다시 그리기</button></div>' +
       '</div></div>';
     const cv = el.body.querySelector('.maze-cv');
-    const S = 320, dpr = Math.min(window.devicePixelRatio || 1, 2);
-    cv.width = S * dpr; cv.height = S * dpr;
-    const g = cv.getContext('2d');
+    // 화면이 아주 작으면 칸이 너무 작아지지 않게 미로 크기를 줄여요
+    let n = lv === 1 ? 6 : lv === 2 ? 8 : 10;
+    if (cv.clientWidth && cv.clientWidth < 300) n = Math.min(n, cv.clientWidth < 260 ? 7 : 8);
+    const mz = makeMaze(n);
+    const start = { x: 0, y: 0 };
+    const bfs0 = mazeBfs(mz, 0, 0);
+    let gi = n * n - 1;
+    if (lv > 1) { gi = 0; bfs0.dist.forEach((d, i) => { if (d > bfs0.dist[gi]) gi = i; }); } // 가장 멀리 있는 칸
+    const goal = { x: gi % n, y: Math.floor(gi / n) };
+    const solution = [];
+    for (let i = gi; i >= 0; i = bfs0.prev[i]) solution.unshift({ x: i % n, y: Math.floor(i / n) });
+    // 길 곳곳의 보너스 바나나 (정답 길에 반, 막다른 길에 반)
+    const nb = lv === 1 ? 3 : lv === 2 ? 4 : 5;
+    const onSol = new Set(solution.map((p) => p.y * n + p.x));
+    const pool = (filterSol) => shuffle(mz.cells.map((cl, i) => i).filter((i) => i !== 0 && i !== gi && onSol.has(i) === filterSol));
+    const bananaIdx = [...pool(true).slice(0, Math.ceil(nb / 2)), ...pool(false).slice(0, Math.floor(nb / 2))];
+    const bananas = bananaIdx.map((i) => ({ x: i % n, y: Math.floor(i / n), eaten: false }));
+    const path = [{ x: 0, y: 0 }];
+    const S = 360;
     const cs = S / n;
-    const draw = () => {
-      g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      g.fillStyle = '#e9f9df'; g.fillRect(0, 0, S, S);
-      g.fillStyle = 'rgba(255,210,63,0.55)';
-      trail.forEach((p) => circ(g, p.x * cs + cs / 2, p.y * cs + cs / 2, cs * 0.12));
-      drawKingBanana(g, goal.x * cs + cs / 2, goal.y * cs + cs / 2 + 2, cs / 44, performance.now() / 1000);
-      g.strokeStyle = '#2f7d44'; g.lineWidth = Math.max(3, cs * 0.12); g.lineCap = 'round';
-      g.beginPath();
-      mz.cells.forEach((cl) => {
-        const x0 = cl.x * cs, y0 = cl.y * cs;
-        if (cl.w[0]) { g.moveTo(x0, y0); g.lineTo(x0 + cs, y0); }
-        if (cl.w[1]) { g.moveTo(x0 + cs, y0); g.lineTo(x0 + cs, y0 + cs); }
-        if (cl.w[2]) { g.moveTo(x0, y0 + cs); g.lineTo(x0 + cs, y0 + cs); }
-        if (cl.w[3]) { g.moveTo(x0, y0); g.lineTo(x0, y0 + cs); }
-      });
-      g.stroke();
-      drawMoongchi(g, pos.x * cs + cs / 2, pos.y * cs + cs * 0.92, { facing: 1, pose: done ? 'cheer' : 'idle', t: performance.now() / 1000, scale: cs / 62, noIdleBeat: true, costume: c.opts.costume || 0 });
+    let done = false, drawing = false, lastPt = null, bonkT = 0, hintT = 0, pulseT = 0, eaten = 0;
+    const mpos = { x: 0, y: 0, face: 1, walk: 0, moving: 0 };
+    c.mz = mz; c.goal = goal; c.path = path; c.solution = solution; c.bananas = bananas; c.cellSize = cs; c.S = S;
+    Object.defineProperty(c, 'pos', { get: () => path[path.length - 1], configurable: true });
+    const g = cv.getContext('2d');
+    const inPath = (x, y) => path.findIndex((p) => p.x === x && p.y === y);
+    const head = () => path[path.length - 1];
+    const showBananas = () => { el.stars.textContent = `🍌 ${eaten} / ${bananas.length}`; };
+    showBananas();
+    const fit = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.round((cv.clientWidth || S) * dpr);
+      if (cv.width !== w) { cv.width = w; cv.height = w; }
+      return cv.width / S;
     };
-    const loop = () => { if (!cur || cur !== c) return; draw(); c.raf = requestAnimationFrame(loop); };
-    loop();
-    say('뭉치를 왕바나나까지 데려가 줘!');
-    feedback('화살표 버튼을 누르거나, 미로를 쓱 밀어서 움직여요.', false);
-    const move = (dir) => {
-      if (done) return;
-      const d = { up: [0, -1, 0], right: [1, 0, 1], down: [0, 1, 2], left: [-1, 0, 3] }[dir];
-      if (!d) return;
-      const cl = mz.at(pos.x, pos.y);
-      if (cl.w[d[2]]) { sfx('clink'); feedback('앗, 벽이에요! 다른 길로 가 볼까?', false); return; }
-      pos.x += d[0]; pos.y += d[1];
-      const prev = trail[trail.length - 2];
-      if (prev && prev.x === pos.x && prev.y === pos.y) trail.pop(); else trail.push({ x: pos.x, y: pos.y });
-      sfx('step'); feedback('', false);
-      if (pos.x === goal.x && pos.y === goal.y) {
-        done = true;
-        later(() => finish('왕바나나까지 길을 찾았어요!'), 700);
+    const ctr = (p) => [p.x * cs + cs / 2, p.y * cs + cs / 2];
+    const draw = (now) => {
+      const k = fit(), t = now / 1000;
+      g.setTransform(k, 0, 0, k, 0, 0);
+      // 잔디 바닥 (체크 무늬)
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+        g.fillStyle = (x + y) % 2 ? '#d9f4c7' : '#e6f9d8';
+        g.fillRect(x * cs, y * cs, cs + 0.5, cs + 0.5);
       }
+      // 출발 자리
+      g.fillStyle = 'rgba(79,195,247,0.35)'; g.fillRect(start.x * cs + 2, start.y * cs + 2, cs - 4, cs - 4);
+      // 힌트: 맞는 길의 다음 몇 칸이 반짝여요
+      if (hintT > now) {
+        let m = 0;
+        while (m < path.length && m < solution.length && path[m].x === solution[m].x && path[m].y === solution[m].y) m++;
+        const from = Math.max(0, m - 1);
+        for (let i = from; i < Math.min(solution.length, from + 6); i++) {
+          const [hx, hy] = ctr(solution[i]);
+          g.fillStyle = `rgba(255,160,0,${0.35 + 0.35 * Math.sin(t * 9 - i)})`;
+          circ(g, hx, hy, cs * 0.2);
+        }
+      }
+      // 바나나
+      for (const b of bananas) if (!b.eaten) { const [bx, by] = ctr(b); drawBananaShape(g, bx, by + Math.sin(t * 4 + b.x) * cs * 0.04, cs / 30, -0.3); }
+      // 왕바나나 (반짝)
+      const [gx, gy] = ctr(goal);
+      const glow = g.createRadialGradient(gx, gy, 2, gx, gy, cs * 0.75);
+      glow.addColorStop(0, 'rgba(255,240,150,0.85)'); glow.addColorStop(1, 'rgba(255,220,80,0)');
+      g.fillStyle = glow; circ(g, gx, gy, cs * 0.75);
+      drawKingBanana(g, gx, gy + 2, cs / 46, t, 1, true);
+      // 그린 길: 크레파스처럼 두꺼운 노란 선
+      if (path.length > 1) {
+        g.lineCap = 'round'; g.lineJoin = 'round';
+        const line = (w, col) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); path.forEach((p, i) => { const [px, py] = ctr(p); if (i) g.lineTo(px, py); else g.moveTo(px, py); }); g.stroke(); };
+        line(cs * 0.4, 'rgba(122,74,0,0.85)');
+        line(cs * 0.28, '#ffcf3f');
+        g.setLineDash([cs * 0.12, cs * 0.18]); line(cs * 0.07, 'rgba(255,255,255,0.75)'); g.setLineDash([]);
+      }
+      // 울타리 벽 (그림자 → 진한 초록 → 밝은 윗면)
+      const walls = (dx, dy, w, col) => {
+        g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round';
+        g.beginPath();
+        for (const cl of mz.cells) {
+          const x0 = cl.x * cs + dx, y0 = cl.y * cs + dy;
+          if (cl.w[0]) { g.moveTo(x0, y0); g.lineTo(x0 + cs, y0); }
+          if (cl.w[3]) { g.moveTo(x0, y0); g.lineTo(x0, y0 + cs); }
+          if (cl.x === n - 1 && cl.w[1]) { g.moveTo(x0 + cs, y0); g.lineTo(x0 + cs, y0 + cs); }
+          if (cl.y === n - 1 && cl.w[2]) { g.moveTo(x0, y0 + cs); g.lineTo(x0 + cs, y0 + cs); }
+        }
+        g.stroke();
+      };
+      const ww = Math.max(4, cs * 0.16);
+      walls(1.5, 2.5, ww, 'rgba(20,60,25,0.35)');
+      walls(0, 0, ww, '#2f7d44');
+      walls(-0.6, -0.8, ww * 0.38, '#6cc070');
+      // 뭉치: 그린 길 끝을 부드럽게 따라가요
+      const [tx, ty] = ctr(head());
+      const dx = tx - mpos.x, dy = ty - mpos.y, dist = Math.hypot(dx, dy);
+      const sp = Math.max(cs * 10, dist * 8) / 60;
+      if (dist > 0.5) {
+        const m = Math.min(dist, sp);
+        mpos.x += dx / dist * m; mpos.y += dy / dist * m;
+        if (Math.abs(dx) > 0.5) mpos.face = dx > 0 ? 1 : -1;
+        mpos.walk += 0.5; mpos.moving = 6;
+      } else { mpos.x = tx; mpos.y = ty; if (mpos.moving > 0) mpos.moving--; }
+      if (pulseT > now) {
+        g.strokeStyle = `rgba(255,79,163,${0.4 + 0.4 * Math.sin(t * 12)})`; g.lineWidth = 4;
+        g.beginPath(); g.arc(mpos.x, mpos.y, cs * 0.55, 0, Math.PI * 2); g.stroke();
+      }
+      drawMoongchi(g, mpos.x, mpos.y + cs * 0.38, { facing: mpos.face, pose: done ? 'cheer' : mpos.moving > 0 ? 'walk' : 'idle', walk: mpos.walk, t, scale: cs / 64, noIdleBeat: true, costume: c.opts.costume || 0 });
+    };
+    mpos.x = ctr(start)[0]; mpos.y = ctr(start)[1];
+    const loop = (now) => { if (!cur || cur !== c) return; draw(now || performance.now()); c.raf = requestAnimationFrame(loop); };
+    loop();
+    say('뭉치에서부터 왕바나나까지 손가락으로 길을 그려 봐!');
+    feedback(Input.device === 'touch' ? '뭉치를 꾹 누르고 길을 따라 쭉 끌어요.' : '뭉치를 누르고 길을 따라 끌거나, 화살표 키로 움직여요.', false);
+
+    const bonk = () => {
+      const now = performance.now();
+      if (now < bonkT) return;
+      bonkT = now + 450;
+      sfx('clink');
+      feedback('앗, 울타리예요! 다른 길로 가 볼까?', false);
+    };
+    const arrive = () => {
+      const h = head();
+      const b = bananas.find((bb) => !bb.eaten && bb.x === h.x && bb.y === h.y);
+      if (b) { b.eaten = true; eaten++; showBananas(); sfx('banana'); }
+      if (h.x === goal.x && h.y === goal.y && !done) {
+        done = true; drawing = false;
+        sfx('gem');
+        feedback('왕바나나에 도착!', true);
+        later(() => finish(eaten === bananas.length ? '길을 찾고 바나나도 모두 먹었어요!' : '왕바나나까지 길을 찾았어요!'), 1100);
+      }
+    };
+    // 지금 길 끝에서 목표 칸까지, 벽을 지나지 않고 두 걸음 안에 갈 수 있으면 이어 그려요 (모퉁이를 살짝 가로질러도 따라가요)
+    const reach = (tx, ty) => {
+      const h = head();
+      const q = [[h.x, h.y, []]];
+      const seen = new Set([h.y * n + h.x]);
+      for (let qi = 0; qi < q.length; qi++) {
+        const [x, y, route] = q[qi];
+        if (route.length >= 2) continue;
+        const cl = mz.at(x, y);
+        for (let d = 0; d < 4; d++) {
+          if (cl.w[d]) continue;
+          const nx = x + MZ_D[d][0], ny = y + MZ_D[d][1], key = ny * n + nx;
+          if (seen.has(key) || inPath(nx, ny) >= 0) continue;
+          seen.add(key);
+          const r2 = [...route, { x: nx, y: ny }];
+          if (nx === tx && ny === ty) return r2;
+          q.push([nx, ny, r2]);
+        }
+      }
+      return null;
+    };
+    const toward = (tx, ty) => {
+      if (done) return false;
+      tx = Math.max(0, Math.min(n - 1, tx)); ty = Math.max(0, Math.min(n - 1, ty));
+      const h = head();
+      if (h.x === tx && h.y === ty) return true;
+      const j = inPath(tx, ty);
+      if (j >= 0) { path.length = j + 1; sfx('step'); feedback('', false); return true; } // 뒤로 가면 지워져요
+      const r = reach(tx, ty);
+      if (!r) { bonk(); return false; }
+      for (const p of r) { path.push(p); arrive(); if (done) break; }
+      sfx('step');
+      if (!done) feedback('', false);
+      return true;
+    };
+    const toLocal = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * S, (e.clientY - r.top) / r.height * S]; };
+    const cellOf = (x, y) => [Math.floor(x / cs), Math.floor(y / cs)];
+    const trace = (x, y) => {
+      // 손가락이 빨리 움직여도 칸을 건너뛰지 않게 잘게 나눠서 따라가요
+      const [lx, ly] = lastPt || [x, y];
+      const steps = Math.max(1, Math.ceil(Math.hypot(x - lx, y - ly) / (cs * 0.3)));
+      for (let i = 1; i <= steps; i++) {
+        const [cx, cy] = cellOf(lx + (x - lx) * i / steps, ly + (y - ly) * i / steps);
+        if (!toward(cx, cy)) break;
+        if (done) break;
+      }
+      lastPt = [x, y];
+    };
+    cv.addEventListener('pointerdown', (e) => {
+      if (done) return;
+      e.preventDefault();
+      const [x, y] = toLocal(e), [cx, cy] = cellOf(x, y);
+      const onPath = inPath(cx, cy) >= 0;
+      if (onPath || reach(cx, cy)) {
+        drawing = true; lastPt = [x, y];
+        try { cv.setPointerCapture(e.pointerId); } catch (er) { /* 무시 */ }
+        toward(cx, cy);
+      } else {
+        pulseT = performance.now() + 1500;
+        sfx('wrong');
+        feedback('노란 선 끝(뭉치)에서부터 그려요!', false);
+      }
+    });
+    cv.addEventListener('pointermove', (e) => { if (!drawing) return; e.preventDefault(); const [x, y] = toLocal(e); trace(x, y); });
+    const up = () => { drawing = false; lastPt = null; };
+    cv.addEventListener('pointerup', up);
+    cv.addEventListener('pointercancel', up);
+    el.body.querySelector('[data-mz-hint]').addEventListener('click', () => {
+      sfx('click'); hintT = performance.now() + 2600;
+      feedback('반짝이는 점을 따라가 봐요!', false);
+    });
+    el.body.querySelector('[data-mz-reset]').addEventListener('click', () => {
+      if (done) return;
+      sfx('click'); path.length = 1;
+      feedback('처음부터 다시 그려요.', false);
+    });
+    // 화살표 키·게임패드: 한 칸씩 (뒤로 가면 지워져요)
+    const move = (dir) => {
+      const d = { up: 0, right: 1, down: 2, left: 3 }[dir];
+      if (d === undefined || done) return;
+      const h = head();
+      if (mz.at(h.x, h.y).w[d]) { bonk(); return; }
+      toward(h.x + MZ_D[d][0], h.y + MZ_D[d][1]);
     };
     c.move = move;
-    el.body.querySelectorAll('.maze-pad .btn').forEach((b) => b.addEventListener('click', () => move(b.dataset.d)));
-    let sx = 0, sy = 0, sid = null;
-    cv.addEventListener('pointerdown', (e) => { e.preventDefault(); sid = e.pointerId; sx = e.clientX; sy = e.clientY; });
-    cv.addEventListener('pointerup', (e) => {
-      if (e.pointerId !== sid) return;
-      sid = null;
-      const dx = e.clientX - sx, dy = e.clientY - sy;
-      const r = cv.getBoundingClientRect();
-      if (Math.hypot(dx, dy) < 12) {
-        // 바로 옆 칸을 누르면 그쪽으로
-        const tx = Math.floor((e.clientX - r.left) / r.width * n), ty = Math.floor((e.clientY - r.top) / r.height * n);
-        if (Math.abs(tx - pos.x) + Math.abs(ty - pos.y) === 1) move(tx > pos.x ? 'right' : tx < pos.x ? 'left' : ty > pos.y ? 'down' : 'up');
-        return;
-      }
-      if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 'right' : 'left'); else move(dy > 0 ? 'down' : 'up');
-    });
+    c.drawTo = toward;
     onKeys((e) => {
       const m = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' }[e.code];
       if (!m) return false;
@@ -529,5 +849,5 @@ const MiniGames = (() => {
     return false;
   }
 
-  return { open, close, action, GAMES, get active() { return !!cur; }, get type() { return cur ? cur.type : null; }, debug: () => cur };
+  return { open, close, action, GAMES, GROUPS, get active() { return !!cur; }, get type() { return cur ? cur.type : null; }, debug: () => cur };
 })();

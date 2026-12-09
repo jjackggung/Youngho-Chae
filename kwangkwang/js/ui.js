@@ -54,10 +54,15 @@ const STICKERS = [
   { id: 'blocks', icon: '🧱', name: '쾅쾅 대장', hint: '블록 1000개 부수기', test: (d) => d.stats.blocks >= 1000 },
   { id: 'add', icon: '➕', name: '더하기 박사', hint: '더하기 퀴즈 5번 성공', test: (d) => d.mini.add >= 5 },
   { id: 'sub', icon: '➖', name: '빼기 박사', hint: '빼기 퀴즈 5번 성공', test: (d) => d.mini.sub >= 5 },
+  { id: 'word', icon: '🔤', name: '영어 단어 박사', hint: '영어 단어 놀이 5번 성공', test: (d) => d.mini.word >= 5 },
+  { id: 'sentence', icon: '📖', name: '영어 읽기 왕', hint: '영어 문장 놀이 3번 성공', test: (d) => d.mini.sentence >= 3 },
+  { id: 'order', icon: '🧩', name: '영어 순서 왕', hint: '영어 순서 놀이 3번 성공', test: (d) => d.mini.order >= 3 },
   { id: 'diff', icon: '🔍', name: '눈썰미 왕', hint: '틀린 그림 찾기 3번 성공', test: (d) => d.mini.diff >= 3 },
   { id: 'maze', icon: '🌀', name: '미로 탈출 왕', hint: '미로 찾기 3번 성공', test: (d) => d.mini.maze >= 3 },
   { id: 'memory', icon: '🃏', name: '기억력 왕', hint: '짝 맞추기 3번 성공', test: (d) => d.mini.memory >= 3 },
   { id: 'quiz', icon: '❓', name: '물음표 바위 해결사', hint: '물음표 바위 5개 풀기', test: (d) => d.stats.quizRocks >= 5 },
+  { id: 'numblock1', icon: '🔢', name: '첫 숫자 블록', hint: '숫자 블록 문제 1개 풀기', test: (d) => (d.stats.numPuz || 0) >= 1 },
+  { id: 'numblock', icon: '🧮', name: '숫자 블록 박사', hint: '숫자 블록 문제 10개 풀기', test: (d) => (d.stats.numPuz || 0) >= 10 },
 ];
 const RANKS = [[0, '🌱', '새싹 탐험가'], [3, '🎒', '꼬마 탐험가'], [7, '🔦', '용감한 탐험가'], [12, '🦸', '바나나 영웅'], [18, '👑', '정글의 왕'], [24, '🏆', '전설의 탐험왕']];
 function stickerCount() { return STICKERS.filter((s) => Save.data.stickers[s.id]).length; }
@@ -169,7 +174,7 @@ function goMap() {
   G.state = 'map'; UI.inGame(false); buildMap(); UI.show('map'); Sound.playMusic('title');
 }
 function goTitle() {
-  Save.save(); releaseWake(); Voice.stop();
+  Save.save(); releaseWake(); Voice.stop(); Sing.close();
   G.state = 'title'; UI.inGame(false); updateTitle(); UI.show('title'); Sound.playMusic('title');
 }
 function showClearScreen(first) {
@@ -255,7 +260,17 @@ function buildPlay() {
     const on = +b.dataset.lv === Save.data.miniLevel;
     b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
-  Object.entries(MiniGames.GAMES).forEach(([key, g]) => {
+  const cards = [];
+  MiniGames.GROUPS.forEach(([gk, gname, gicon]) => {
+    const h = document.createElement('h3');
+    h.className = 'play-group';
+    h.innerHTML = `<span aria-hidden="true">${gicon}</span> ${gname}`;
+    cards.push(h);
+    Object.entries(MiniGames.GAMES).filter(([, g]) => g.group === gk).forEach(([key, g]) => cards.push([key, g]));
+  });
+  cards.forEach((it) => {
+    if (it instanceof HTMLElement) { grid.appendChild(it); return; }
+    const [key, g] = it;
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'play-card';
     const cnt = Save.data.mini[key] || 0;
@@ -308,6 +323,7 @@ function buildCloset() {
 // ===================== 설정 =====================
 function syncSettings() {
   document.getElementById('set-name').value = Save.data.name || '';
+  document.getElementById('set-friend').value = Save.data.friend || '';
   document.getElementById('set-sfx').checked = !!Save.data.sfx;
   document.getElementById('set-music').checked = !!Save.data.music;
   document.getElementById('set-voice').checked = !!Save.data.voice;
@@ -341,6 +357,7 @@ function bindUI() {
   on('[data-act="help"]', () => { G.state = 'help'; UI.show('help'); });
   on('[data-act="settings"]', () => { G.state = 'settings'; syncSettings(); UI.show('settings'); });
   on('[data-act="play"]', () => { G.state = 'play-room'; buildPlay(); UI.show('play'); });
+  on('[data-act="sing"]', () => Sing.open());
   on('[data-act="stickers"]', () => { G.state = 'stickers'; buildStickers(); UI.show('stickers'); });
   on('[data-act="cert"]', () => showCertificate(UI.cur === 'ending' ? 'ending' : 'stickers'));
   on('[data-act="cert-close"]', () => {
@@ -367,6 +384,8 @@ function bindUI() {
   document.getElementById('set-name').addEventListener('input', (e) => {
     Save.data.name = e.target.value.slice(0, 10); Save.save(); updateTitle();
   });
+  document.getElementById('set-friend').addEventListener('input', (e) => { Save.data.friend = e.target.value.slice(0, 10); Save.save(); });
+  Sing.bind();
   document.getElementById('set-sfx').addEventListener('change', (e) => { Save.data.sfx = e.target.checked; Save.save(); applySettings(); });
   document.getElementById('set-music').addEventListener('change', (e) => { Save.data.music = e.target.checked; Save.save(); applySettings(); });
   document.getElementById('set-voice').addEventListener('change', (e) => { Save.data.voice = e.target.checked; Save.save(); applySettings(); if (e.target.checked) Voice.say('목소리 안내를 켰어요.'); });
@@ -407,7 +426,7 @@ function bindUI() {
       e.preventDefault();
       if (G.state === 'pause') resumeGame();
       else if (UI.cur === 'cert') document.querySelector('[data-act="cert-close"]').click();
-      else if (['closet', 'help', 'settings', 'play', 'stickers', 'map'].includes(UI.cur)) goTitle();
+      else if (['closet', 'help', 'settings', 'play', 'stickers', 'map', 'sing'].includes(UI.cur)) goTitle();
       return;
     }
     const btns = focusables(scr);

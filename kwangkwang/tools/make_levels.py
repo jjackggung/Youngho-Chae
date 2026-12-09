@@ -10,6 +10,7 @@ class M:
         s.g = [[fill] * w for _ in range(h)]
         s.signs = {}
         s.quizzes = {}
+        s.numpuz = {}
         s.ladders = []
 
     def inb(s, x, y):
@@ -68,6 +69,22 @@ class M:
         s.put(x, y, 'q')
         s.quizzes[f'{x},{y}'] = {'game': game, 'kb': kb}
 
+    def numpuz_at(s, kind, x, y, carve=False):
+        # 숫자 블록 퍼즐: 숫자 블록 3개 (x, x+2, x+4) + 금빛 우리 2칸 x 2칸 (x+6..x+7, y-1..y).
+        # 블록 위 3줄은 문제판 자리라서 비어 있어야 해요. carve=True 면 그 자리를 파서 만들어요.
+        if carve:
+            s.rect(x, y - 3, x + 7, y, '.')
+        for dx in range(8):
+            for j in range(4):
+                c = s.get(x + dx, y - j)
+                assert c == '.', ('numpuz not free', kind, x, y, (x + dx, y - j), c)
+            f = s.get(x + dx, y + 1)
+            assert f in 'dgsRM#cb=', ('numpuz no floor', kind, x, y, (x + dx, y + 1), f)
+        for dx in (0, 2, 4):
+            s.put(x + dx, y, 'o')
+        s.rect(x + 6, y - 1, x + 7, y, 'C')
+        s.numpuz[f'{x},{y}'] = {'kind': kind, 'blocks': [[x, y], [x + 2, y], [x + 4, y]], 'cage': [x + 6, y - 1, x + 7, y]}
+
     def check(s, name):
         for k in list(s.signs):
             x, y = map(int, k.split(','))
@@ -75,6 +92,13 @@ class M:
         for k in list(s.quizzes):
             x, y = map(int, k.split(','))
             assert s.get(x, y) == 'q', (name, 'quiz overwritten', k)
+        for k, v in s.numpuz.items():
+            for (x, y) in v['blocks']:
+                assert s.get(x, y) == 'o', (name, 'number block overwritten', k)
+            x0, y0, x1, y1 = v['cage']
+            for y in range(y0, y1 + 1):
+                for x in range(x0, x1 + 1):
+                    assert s.get(x, y) == 'C', (name, 'cage overwritten', k)
         ids = []
         for y in range(s.h):
             for x in range(s.w):
@@ -149,6 +173,7 @@ def stage_jungle():
     # 바위 속 왕바나나 3
     m.rect(58, 7, 60, 9, 'R'); m.put(59, 8, '3')
     m.sign(56, 9, '단단한 바위! 여러 번 쾅쾅 쳐 봐. 안에 뭔가 반짝여!')
+    m.quiz(53, 8, 'word')
     m.rect(63, 7, 69, 9, 's')
     for (x, y) in [(63, 8), (63, 9), (64, 8), (66, 9), (68, 8)]:
         m.put(x, y, 'x')
@@ -172,9 +197,8 @@ def stage_jungle():
     m.sign(72, 27, '문 둘레의 금색 블록과 반짝이는 쇠 블록은 절대 안 부서져요!')
     for x in (67, 68, 69, 76, 77):
         m.put(x, 27, 'B')
-    for x in (77, 79, 81):
-        m.put(x, 9, 'B')
-    m.put(80, 8, 'h')
+    # 오른쪽 언덕: 숫자 세기 퍼즐
+    m.numpuz_at('count', 76, 9)
     caves = [(12, 19, 3, 2), (24, 25, 4, 2), (43, 19, 3, 2), (58, 22, 3, 1), (36, 29, 5, 1), (9, 25, 2, 2)]
     for (cx, cy, rx, ry) in caves:
         m.ell(cx, cy, rx, ry, '.')
@@ -274,6 +298,9 @@ def stage_mushroom():
     # 뿌리 속 숨은 왕바나나 4
     m.ell(40, 30, 2, 2, 'R')
     m.put(40, 30, '4')
+    # 숫자 블록 퍼즐
+    m.numpuz_at('add', 14, 15)
+    m.numpuz_at('word', 79, 15)
     return m
 
 
@@ -297,7 +324,7 @@ def stage_sand():
     m.put(3, 8, 'P')
     m.sign(5, 8, '새로운 힘! 공중에서 {jump} 한 번 더 누르면 두 번 점프!')
     m.put(8, 8, 'd'); m.put(9, 8, 'b'); m.put(9, 7, 'b')
-    m.quiz(11, 7, 'sub', 5)
+    m.quiz(11, 7, 'word', 5)
     m.put(14, 8, 'w')
     for x in (6, 7, 8):
         m.put(x, 5, 'B')
@@ -352,10 +379,7 @@ def stage_sand():
     m.rect(66, 38, 88, 38, 's')
     m.put(84, 35, 'D')
     m.put(71, 37, 'F')
-    m.put(76, 37, 'k')
-    for x in (72, 73, 74, 79, 80, 81):
-        m.put(x, 37, 'B')
-    m.sign(78, 37, '왕바나나 3개를 모으면 이 문이 열려요!')
+    m.sign(81, 37, '왕바나나 3개를 모으면 이 문이 열려요!')
     m.ell(6, 35, 3, 2, 'R')
     m.ell(6, 35, 1, 1, 'c')
     pockets = [(10, 20, 3, 2), (20, 28, 4, 2), (32, 22, 3, 1), (79, 9, 5, 3), (84, 22, 3, 2), (30, 34, 4, 2), (55, 34, 4, 2)]
@@ -367,6 +391,9 @@ def stage_sand():
         m.put(x, y, 'B')
     m.put(79, 11, 'Q'); m.put(84, 23, 'h')
     m.put(79, 7, 'v'); m.put(81, 8, 'v'); m.put(20, 29, 'k'); m.put(55, 35, 'e'); m.put(30, 35, 'k')
+    # 숫자 블록 퍼즐
+    m.numpuz_at('sub', 15, 14, carve=True)
+    m.numpuz_at('add', 72, 37)
     return m
 
 
@@ -445,13 +472,12 @@ def stage_dino():
     m.rect(60, 36, 88, 36, 's')
     m.put(84, 33, 'D')
     m.put(63, 35, 'F')
-    m.put(70, 35, 'k')
-    for x in (65, 66, 67, 74, 75, 76):
+    for x in (74, 75, 76):
         m.put(x, 35, 'B')
     # 깊은 동굴: 물음표 바위 (빼기) 왕바나나 5
     m.room(4, 28, 16, 32, rng, 1)
     m.rect(4, 33, 16, 33, 's')
-    m.quiz(7, 31, 'sub', 5)
+    m.quiz(7, 31, 'sentence', 5)
     for x in (10, 11, 12):
         m.put(x, 32, 'B')
     m.put(15, 32, 'h')
@@ -460,6 +486,8 @@ def stage_dino():
     for (x, y) in [(28, 23), (29, 23), (31, 23), (32, 23), (41, 28), (43, 28), (23, 33), (25, 33), (86, 17), (38, 34), (39, 34), (41, 34), (42, 34)]:
         m.put(x, y, 'B')
     m.put(30, 23, 'r'); m.put(86, 16, 'Q'); m.put(40, 34, 'k')
+    # 숫자 블록 퍼즐
+    m.numpuz_at('next', 65, 35)
     return m
 
 
@@ -517,8 +545,8 @@ def stage_ice():
     m.put(46, 22, 'R'); m.put(47, 22, '2')
     m.sign(51, 25, '파란 바위는 엄청 단단해요. 슈퍼 뭉치면 한 방에 쾅!')
     m.put(53, 25, 'F')
-    m.put(60, 25, 'e'); m.put(66, 25, 'e'); m.put(40, 25, 'e'); m.put(64, 21, 'v')
-    for (x, y) in [(55, 25), (56, 25), (62, 22), (63, 22), (38, 25), (39, 25), (41, 25)]:
+    m.put(60, 25, 'e'); m.put(66, 25, 'e'); m.put(64, 21, 'v')
+    for (x, y) in [(55, 25), (56, 25), (62, 22), (63, 22)]:
         m.put(x, y, 'B')
     m.rect(60, 27, 68, 30, '.')
     m.rect(60, 30, 68, 30, '^')
@@ -532,9 +560,7 @@ def stage_ice():
     m.rect(70, 38, 88, 38, 's')
     m.put(85, 35, 'D')
     m.put(74, 37, 'F')
-    m.put(79, 37, 'n')
-    for x in (76, 77, 81, 82, 83):
-        m.put(x, 37, 'B')
+    m.put(83, 37, 'B')
     m.ell(85, 3, 2, 1, 'c')
     pockets = [(10, 18, 4, 2), (24, 30, 4, 2), (12, 33, 3, 2), (80, 14, 4, 2), (78, 24, 3, 2), (40, 34, 4, 2), (30, 22, 3, 1)]
     for (cx, cy, rx, ry) in pockets:
@@ -545,6 +571,10 @@ def stage_ice():
         m.put(x, y, 'B')
     m.put(10, 19, 'e'); m.put(24, 31, 'n'); m.put(80, 15, 'Q'); m.put(78, 25, 'h'); m.put(40, 35, 'e'); m.put(30, 22, 'h')
     m.put(78, 12, 'v')
+    m.quiz(40, 13, 'order')
+    # 숫자 블록 퍼즐
+    m.numpuz_at('big', 36, 25)
+    m.numpuz_at('sub', 75, 37)
     return m
 
 
@@ -594,8 +624,8 @@ def stage_candy():
     m.rect(52, 6, 55, 6, '=')
     for x in (52, 53, 54, 55):
         m.put(x, 5, 'B')
-    m.sign(55, 13, '물음표 바위! 더하기 문제를 풀면 왕바나나!')
-    m.quiz(57, 12, 'add', 3)
+    m.sign(55, 13, '물음표 바위! 영어 문장을 읽으면 왕바나나!')
+    m.quiz(57, 12, 'sentence', 3)
     # 사탕 지팡이 사다리
     m.ladder(61, 14, 30)
     m.sign(60, 13, '사탕 지팡이 사다리로 내려가요!')
@@ -622,8 +652,7 @@ def stage_candy():
     m.rect(66, 37, 88, 37, 's')
     m.put(84, 34, 'D')
     m.put(70, 36, 'F')
-    m.put(76, 36, 'j')
-    for x in (72, 73, 74, 79, 80, 81):
+    for x in (80, 81):
         m.put(x, 36, 'B')
     # 깊은 동굴: 물음표 바위 (미로) 왕바나나 5
     m.room(4, 30, 16, 34, rng, 1)
@@ -637,6 +666,9 @@ def stage_candy():
     for (x, y) in [(76, 9), (77, 9), (79, 9), (80, 9), (83, 23), (85, 23), (29, 19), (31, 19), (7, 23), (9, 23)]:
         m.put(x, y, 'B')
     m.put(78, 9, 'Q'); m.put(84, 23, 'h'); m.put(8, 23, 'j')
+    # 숫자 블록 퍼즐
+    m.numpuz_at('word', 41, 7)
+    m.numpuz_at('add', 72, 36)
     return m
 
 
@@ -717,8 +749,8 @@ def stage_lava():
     m.put(37, 36, 'F')
     m.quiz(39, 35, 'sub', 5)
     m.sign(42, 36, '물음표 바위! 빼기 문제를 풀면 왕바나나!')
-    m.put(52, 36, 'f'); m.put(64, 36, 'k'); m.put(55, 32, 'v')
-    for (x, y) in [(46, 33), (47, 33), (58, 33), (51, 36), (53, 36), (62, 36), (63, 36)]:
+    m.put(52, 36, 'f'); m.put(55, 32, 'v')
+    for (x, y) in [(46, 33), (47, 33), (58, 33), (51, 36), (53, 36)]:
         m.put(x, y, 'B')
     m.room(71, 31, 88, 36, rng, 1)
     m.rect(70, 37, 88, 37, 's')
@@ -737,6 +769,9 @@ def stage_lava():
                    (4, 18), (6, 18), (86, 27)]:
         m.put(x, y, 'B')
     m.put(77, 21, 'Q'); m.put(60, 25, 'f'); m.put(5, 18, 'h'); m.put(45, 27, 'k')
+    m.quiz(49, 35, 'order')
+    # 숫자 블록 퍼즐
+    m.numpuz_at('add', 61, 36)
     return m
 
 
@@ -766,8 +801,8 @@ for name, fn in STAGE_FUNCS:
     if name != 'boss' and ids != [1, 2, 3, 4, 5]:
         print('ERROR', name, 'king banana ids', ids, file=sys.stderr)
         sys.exit(1)
-    print(name, 'ok', len(mp.rows()[0]), 'x', len(mp.rows()), 'quizzes', mp.quizzes, file=sys.stderr)
-    out[name] = {'rows': mp.rows(), 'signs': mp.signs, 'quizzes': mp.quizzes}
+    print(name, 'ok', len(mp.rows()[0]), 'x', len(mp.rows()), 'quizzes', mp.quizzes, 'numpuz', {k: v['kind'] for k, v in mp.numpuz.items()}, file=sys.stderr)
+    out[name] = {'rows': mp.rows(), 'signs': mp.signs, 'quizzes': mp.quizzes, 'numpuz': mp.numpuz}
 
 if len(sys.argv) > 1 and sys.argv[1] == 'show':
     only = sys.argv[2] if len(sys.argv) > 2 else None
@@ -787,6 +822,8 @@ else:
         js.append('    ],')
         js.append('    signs: ' + json.dumps(v['signs'], ensure_ascii=False) + ',')
         js.append('    quizzes: ' + json.dumps(v['quizzes'], ensure_ascii=False) + ',')
+        if v['numpuz']:
+            js.append('    numpuz: ' + json.dumps(v['numpuz'], ensure_ascii=False) + ',')
         js.append('  },')
     js.append('};')
     print('\n'.join(js))
