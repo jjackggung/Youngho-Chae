@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>자산 관리기</title>
+<meta name="claude:search" content="가족의 부동산·금융자산·부채와 증여·상속을 한곳에 모아 세금을 계산하는 개인 자산 관리 도구입니다. 지분별 시세와 매매 가능 여부, 매도 시점별 양도세, 증여공제 회복일, 상속개시일 가정 상속세, 보유세를 보여 주고 방어적·공격적 절세 조언을 정리합니다. 남색 제목 띠와 흰 패널, 작은 차트들이 있는 가계 재무 대시보드이자 세금 계산기입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;800&family=Red+Hat+Text:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="band">
+  <claude-header class="bar">
+    <a class="brand" href="#home" aria-label="자산 관리기 처음 화면">자산 관리기</a>
+    <div class="tools">
+      <label class="ctl" title="모든 계산의 기준일">
+        <span>기준일</span>
+        <input type="date" id="asOf">
+      </label>
+      <label class="ctl">
+        <span>보기</span>
+        <select id="viewMode"></select>
+      </label>
+      <label class="ctl sw" title="국회 통과 전 정부안(기본공제 2,500만원 등)까지 반영해 계산">
+        <input type="checkbox" id="usePending">
+        <span>미확정 세법도 반영</span>
+      </label>
+      <button class="ghost" id="undoBtn" type="button" title="되돌리기 (Ctrl+Z)">되돌리기</button>
+    </div>
+  </claude-header>
+  <nav class="tabs scroll" id="tabs" aria-label="화면"></nav>
+</header>
+<div class="notice" id="notice" hidden></div>
+<main id="view" tabindex="-1">
+  <section class="wrap loading">
+    <h1>자산 관리기를 불러오는 중입니다</h1>
+    <p>계산 엔진과 화면 스크립트를 읽고 있습니다. 화면이 계속 비어 있으면 새로고침하세요.</p>
+  </section>
+</main>
+<footer class="foot wrap">
+  <p>세법 기준일 <b id="lawDate">2026.12.15</b>. 이 도구의 계산은 신고서를 대신하지 않습니다. 실제 신고 전에는 홈택스 모의계산과 세무 전문가의 확인을 받으세요. 입력한 자료는 이 브라우저(claude.ai에서는 내 계정의 비공개 저장소)에만 저장됩니다.</p>
+</footer>
+<div id="modalRoot"></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script src="js/core/util.js"></script>
+<script src="js/core/rules.js"></script>
+<script src="js/core/regions-data.js"></script>
+<script src="js/core/regions.js"></script>
+<script src="js/core/family.js"></script>
+<script src="js/core/tax-gift.js"></script>
+<script src="js/core/tax-inherit.js"></script>
+<script src="js/core/tax-transfer.js"></script>
+<script src="js/core/property.js"></script>
+<script src="js/core/tax-holding.js"></script>
+<script src="js/core/catalog.js"></script>
+<script src="js/core/advice.js"></script>
+<script src="js/core/timeline.js"></script>
+<script src="js/core/sample.js"></script>
+<script src="js/app/ui.js"></script>
+<script src="js/app/store.js"></script>
+<script src="js/app/reb.js"></script>
+<script src="js/app/views-home.js"></script>
+<script src="js/app/views-re.js"></script>
+<script src="js/app/views-money.js"></script>
+<script src="js/app/views-gift.js"></script>
+<script src="js/app/views-inherit.js"></script>
+<script src="js/app/views-advice.js"></script>
+<script src="js/app/views-timeline.js"></script>
+<script src="js/app/views-law.js"></script>
+<script src="js/app/views-data.js"></script>
+<script src="js/app/app.js"></script>
+</body>
+</html>

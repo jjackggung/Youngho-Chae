@@ -170,7 +170,14 @@
     const end = u.addMonths(from, months);
     const put = (d, label) => { if (u.valid(d) && u.cmp(d, from) >= 0 && u.cmp(d, end) <= 0) { dates.add(d); if (label) why[d] = label; } };
     for (let k = 0; k <= months; k++) put(u.prevBusinessDay(u.endOfMonth(u.addMonths(from, k))));
-    for (const m of milestones(re, state, from)) if (m.forSale) put(m.until ? u.prevBusinessDay(m.date) : u.nextBusinessDay(m.date), m.label);
+    for (const m of milestones(re, state, from)) {
+      if (!m.forSale) continue;
+      if (m.until) {
+        put(u.prevBusinessDay(m.date), m.label);
+        // 바뀐 규정이 처음 적용되는 날도 넣어 계단이 제자리에 오게 한다
+        const nx = u.nextBusinessDay(u.addDays(m.date, 1)); put(nx, why[nx] ? null : '바뀐 규정 첫 적용일');
+      } else put(u.nextBusinessDay(m.date), m.label);
+    }
     const out = Array.from(dates).filter(u.valid).sort(u.cmp).map((d) => {
       const yrs = Math.max(0, u.diffDays(from, d) / 365.25);
       const price = base * Math.pow(1 + g, yrs);
@@ -201,10 +208,12 @@
     const oh = oneHouse(re, state, asOf);
     if ((kindNow === 'house') && (+re.marketPrice || 0) > AM.rules.transfer.oneHouseExemptPrice && oh.count === 1) {
       add('2027-12-31', '현행 1주택 장특공(보유 40%) 마지막 양도일 — 2028년부터 거주 중심', 'law', { forSale: true, until: true });
+      add('2028-12-31', '1주택 장특공 과도기 마지막 날 — 2029년부터 거주 8%·한도 10억', 'law', { forSale: true, until: true, scanOnly: true });
     }
     if (kindNow === 'house' && oh.count >= 2 && adjustedAt(re, asOf).on) {
       add('2027-01-01', '다주택 중과 완화 시작(2주택 +5%p, 3주택 +10%p)', 'law', { forSale: true, scanOnly: true });
       add('2027-12-31', '중과 완화 1단계 마지막 날(2028년 +10%p/+15%p)', 'law', { forSale: true, until: true, scanOnly: true });
+      add('2028-12-31', '중과 완화 2단계 마지막 날(2029년부터 +20%p/+30%p)', 'law', { forSale: true, until: true, scanOnly: true });
     }
     // 보유세 기준일
     const y = u.year(asOf); const jun1 = `${u.cmp(asOf, `${y}-06-01`) < 0 ? y : y + 1}-06-01`;
