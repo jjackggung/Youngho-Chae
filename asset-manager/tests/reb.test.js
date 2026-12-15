@@ -54,3 +54,29 @@ test('지수로 시세 추정', () => {
   assert.equal(e.from[0], '2020-02-29'); // 취득일 직전 값
   assert.equal(e.value, 1537500000);
 });
+
+test('로컬 프록시 확인은 http(s)로 연 claude.ai 밖 페이지에서만', async () => {
+  const had = { location: 'location' in globalThis, claude: 'claude' in globalThis };
+  const saved = { location: globalThis.location, claude: globalThis.claude, fetch: globalThis.fetch };
+  try {
+    globalThis.location = { protocol: 'http:', hostname: '127.0.0.1' };
+    assert.equal(R.proxyPossible(), true);
+    globalThis.location = { protocol: 'file:', hostname: '' };
+    assert.equal(R.proxyPossible(), false);
+    globalThis.location = { protocol: 'https:', hostname: 'abc.frame.claudeusercontent.com' };
+    assert.equal(R.proxyPossible(), false);
+    // 호스트 이름과 상관없이 런타임(claude.use)이 있으면 아티팩트 안으로 본다
+    globalThis.location = { protocol: 'http:', hostname: 'abc.frame.localhost' };
+    globalThis.claude = { use: async () => null };
+    assert.equal(R.inClaude(), true);
+    assert.equal(R.proxyPossible(), false);
+    let calls = 0;
+    globalThis.fetch = async () => { calls++; return { ok: true, text: async () => 'ok' }; };
+    assert.equal(await R.detectProxy(), false);
+    assert.equal(calls, 0); // 아티팩트 안에서는 proxy/ping을 묻지 않는다(콘솔 404 방지)
+  } finally {
+    globalThis.fetch = saved.fetch;
+    if (had.location) globalThis.location = saved.location; else delete globalThis.location;
+    if (had.claude) globalThis.claude = saved.claude; else delete globalThis.claude;
+  }
+});

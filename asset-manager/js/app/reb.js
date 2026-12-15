@@ -16,9 +16,20 @@
   };
   const RONE_DEFAULT = { statId: 'A_2024_00045', cycle: 'MM', note: '월간 아파트 매매가격지수(통계표 ID는 R-ONE 통계표 화면에서 확인)' };
 
+  // claude.ai 아티팩트 안인지: 런타임이 claude.use를 넣어 준다(호스트 이름은 보조 판단)
+  function inClaude() {
+    const c = globalThis.claude;
+    if (c && typeof c.use === 'function') return true;
+    return typeof location !== 'undefined' && /(^|\.)claude\.ai$|claudeusercontent\.com$|claude\.site$/.test(location.hostname);
+  }
+  // 로컬 프록시(server.js)는 http(s)로 연 페이지에만 있을 수 있다. 아티팩트·file:// 에서는 묻지 않는다(콘솔 404 방지).
+  function proxyPossible() {
+    return typeof location !== 'undefined' && /^https?:$/.test(location.protocol) && !inClaude();
+  }
   let proxyOK = null;
   async function detectProxy() {
     if (proxyOK !== null) return proxyOK;
+    if (!proxyPossible()) return (proxyOK = false);
     try {
       const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 2500);
       const r = await fetch('proxy/ping', { signal: ctl.signal, cache: 'no-store' }); clearTimeout(t);
@@ -26,7 +37,6 @@
     } catch (e) { proxyOK = false; }
     return proxyOK;
   }
-  function inClaude() { return /claude\.ai$|claudeusercontent\.com$|claude\.site$/.test(location.hostname); }
 
   async function get(url, as) {
     const useProxy = await detectProxy();
@@ -235,5 +245,5 @@
     return { value: Math.round(+re.acqPrice * ratio / 1e5) * 1e5, ratio, from: a, to: b, approx: u.cmp(a[0], re.acqDate) > 0 };
   }
 
-  AM.reb = { API, RONE_DEFAULT, detectProxy, inClaude, weeklyIndex, roneIndex, trades, recentTrades, parseCSV, csvSeries, csvPick, estimate, at, toDate, monthly, matchRegion, parseTradesXML };
+  AM.reb = { API, RONE_DEFAULT, detectProxy, proxyPossible, inClaude, weeklyIndex, roneIndex, trades, recentTrades, parseCSV, csvSeries, csvPick, estimate, at, toDate, monthly, matchRegion, parseTradesXML };
 })(window.AM = window.AM || {});
