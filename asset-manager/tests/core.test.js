@@ -20,6 +20,10 @@ test('금액 파싱·날짜 유틸', () => {
   assert.equal(u.addYears('2024-02-29', 1), '2025-02-28');
   assert.equal(u.won(1234500000), '12억 3,450만원');
   assert.equal(u.wonShort(2.35e9), '23.5억');
+  // 같은 금액은 짧은 표기와 긴 표기가 같은 만 단위로 보여야 함(82.5만 → 82만)
+  assert.equal(u.wonShort(825000), '82만');
+  assert.equal(u.won(825000), '82만원');
+  assert.equal(u.wonShort(-1485000), '−148만');
 });
 
 const fam = [

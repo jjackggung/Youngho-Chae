@@ -88,7 +88,7 @@
     const neg = n < 0; const v = Math.abs(n);
     let s;
     if (v >= EOK) s = (v / EOK).toFixed(v >= 10 * EOK ? 1 : 2).replace(/\.?0+$/, '') + '억';
-    else if (v >= MAN) s = Math.round(v / MAN).toLocaleString('ko-KR') + '만';
+    else if (v >= MAN) s = Math.floor(Math.round(v) / MAN).toLocaleString('ko-KR') + '만'; // won()과 같게 만 미만은 버림
     else s = Math.round(v).toLocaleString('ko-KR');
     return (neg ? '−' : '') + s;
   }
