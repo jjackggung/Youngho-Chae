@@ -67,8 +67,9 @@ function serveFile(pathname, res) {
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://localhost');
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'GET만 지원합니다.');
-  if (u.pathname === '/proxy/ping') return send(res, 200, 'ok');
-  if (u.pathname === '/proxy') return proxy(u.searchParams.get('url') || '', res, 0);
+  // 한 파일 버전(dist/자산관리기.html)도 같은 서버로 열 수 있게 어느 폴더 아래의 proxy든 받는다
+  if (/(^|\/)proxy\/ping$/.test(u.pathname)) return send(res, 200, 'ok');
+  if (/(^|\/)proxy$/.test(u.pathname)) return proxy(u.searchParams.get('url') || '', res, 0);
   return serveFile(u.pathname, res);
 });
 
