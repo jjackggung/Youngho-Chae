@@ -28,6 +28,11 @@
       const fin = FINANCIAL.includes(m.category);
       items.push({ kind: 'movable', refId: m.id, name: m.name, value: grow(+m.value || 0, g.financial, years), financial: fin, category: m.category });
     }
+    // 연금계좌 평가액·받지 않은 퇴직급여(간주상속재산)·연금보험(보험금). DB형 퇴직금은 회사에 대한 채권이라 금융재산공제에서 뺀다.
+    for (const p of state.pensions || []) {
+      if (p.ownerId !== id) continue;
+      items.push({ kind: 'pension', refId: p.id, name: p.name || '연금', value: grow(+p.value || 0, g.financial, years), financial: p.kind !== 'db', category: p.kind });
+    }
     for (const l of state.liabilities || []) {
       if (l.ownerId !== id) continue;
       debts.push({ name: l.name, value: +l.balance || 0, financial: ['mortgage', 'credit'].includes(l.type), refId: l.id });

@@ -5,7 +5,7 @@
   const { html, join, raw } = ui;
 
   const TABS = [
-    ['home', '한눈에'], ['realestate', '부동산'], ['money', '금융·부채'], ['gifts', '증여'], ['inheritance', '상속'],
+    ['home', '한눈에'], ['realestate', '부동산'], ['money', '금융·부채'], ['pension', '연금'], ['gifts', '증여'], ['inheritance', '상속'],
     ['advice', '절세 조언'], ['timeline', '일정'], ['law', '세법'], ['data', '가족·데이터'],
   ];
   const app = AM.app = AM.app || {};
@@ -25,7 +25,9 @@
     return {
       st, asOf, usePending, ids: S.scopeIds(), scope: S.scopeLabel(),
       advice: () => S.memo('advice', () => AM.advice.generate(st, asOf, { usePending })),
-      timeline: (years) => S.memo('tl' + (years || 5), () => AM.timeline.build(st, asOf, { years: years || 5 })),
+      timeline: (years) => S.memo('tl' + (years || 5), () => AM.timeline.build(st, asOf, { years: years || 5, usePending })),
+      pension: () => S.memo('pension', () => AM.pension.summary(st, S.scopeIds(), asOf, { usePending })),
+      pensionSim: (id, over) => S.memo('psim_' + id + (over ? JSON.stringify(over) : ''), () => AM.pension.simulate(st, id, asOf, { usePending, over })),
       giftCalc: () => S.memo('gcalc', () => AM.gift.computeAll(st)),
       giftStatus: () => S.memo('gstat', () => AM.gift.status(st, asOf)),
       holding: (y) => S.memo('hold' + y, () => AM.holding.annual(st, y)),

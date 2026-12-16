@@ -161,6 +161,48 @@
     ],
   };
 
+  // ---------------- 연금(퇴직연금·개인연금) ----------------
+  R.pension = {
+    // 연금계좌 세액공제 (소득세법 제59조의3) — 2023년 납입분부터 같은 한도
+    credit: {
+      savingsLimit: 6e6, // 연금저축 연 600만원
+      totalLimit: 9e6, // 연금저축 + 퇴직연금계좌(IRP·DC 개인부담금) 합계 900만원
+      isaRate: 0.1, isaMax: 3e6, // ISA 만기 자금을 연금계좌로 옮기면 옮긴 금액의 10%(최대 300만원) 한도 추가
+      high: 0.15, low: 0.12, // 공제율(지방소득세 10% 별도 → 16.5%·13.2%)
+      wageCut: 5.5e7, // 근로소득만 있으면 총급여 5,500만원 이하 15%
+      globalCut: 4.5e7, // 그 밖에는 종합소득금액 4,500만원 이하 15%
+      // 정부안(2026.8.3 세제개편안): 청년(만 15~34세, 병역 최대 6년 가산) 퇴직연금계좌 납입분 공제율 15% 일원화 — 국회 통과 확인 전
+      youth: { from: '2027-01-01', rate: 0.15, minAge: 15, maxAge: 34, militaryMax: 6, status: 'proposed' },
+    },
+    local: 0.1, // 지방소득세
+    // 연금수령 요건 (소득세법 시행령 제40조의2): 55세 이후, 가입 5년 경과(이연퇴직소득이 있으면 제외), 연금수령한도 이내
+    minAge: 55, minJoinYears: 5,
+    limitFactor: 1.2, limitFreeYear: 11, // 한도 = 평가액 ÷ (11 − 연금수령연차) × 120%, 11년차부터 한도 없음
+    oldAccountBefore: '2013-03-01', oldAccountBase: 6, // 2013.3.1 전 가입 계좌는 6년차부터 셈
+    // 연금소득 원천징수세율 (소득세법 제129조): 나이별, 종신계약이면 둘 중 낮은 세율
+    ageRates: [[80, 0.03], [70, 0.04], [0, 0.05]],
+    lifetime: [
+      { from: null, to: '2025-12-31', rate: 0.04, status: 'current' },
+      { from: '2026-01-01', to: null, rate: 0.03, status: 'current', label: '종신계약 4%→3%(2026.1.1 이후 수령분)' },
+    ],
+    separateLimit: 1.5e7, // 사적연금(세액공제 원금·운용수익) 연 1,500만원 이하 분리과세 (2024~)
+    overRate: 0.15, // 1,500만원 초과 시 전액 15% 분리과세 또는 종합과세 선택
+    otherRate: 0.15, // 연금외수령(중도 인출·한도 초과) 기타소득세 15%
+    // 이연퇴직소득을 연금으로 받을 때 퇴직소득세 원천징수 비율 (연금 실제 수령연차 기준)
+    retireRatio: [
+      { from: null, to: '2025-12-31', steps: [[10, 0.7], [Infinity, 0.6]], status: 'current' },
+      { from: '2026-01-01', to: null, steps: [[10, 0.7], [20, 0.6], [Infinity, 0.5]], status: 'current', label: '20년 초과 수령분 50%(2026.1.1 이후 수령분)' },
+    ],
+    // 퇴직소득세 (소득세법 제48조·제55조, 2023.1.1 이후 퇴직): [근속연수 이하, 기본, 1년당, 기준연수]
+    serviceDeduction: [[5, 0, 1e6, 0], [10, 5e6, 2e6, 5], [20, 1.5e7, 2.5e6, 10], [Infinity, 4e7, 3e6, 20]],
+    // 환산급여공제: [환산급여 이하, 기본, 초과분 비율, 기준금액]
+    convertedDeduction: [[8e6, 0, 1, 0], [7e7, 8e6, 0.6, 8e6], [1e8, 4.52e7, 0.55, 7e7], [3e8, 6.17e7, 0.45, 1e8], [Infinity, 1.517e8, 0.35, 3e8]],
+    // 연금보험(저축성보험) 이자 비과세 (소득세법 시행령 제25조) — 2017.4.1 이후 계약 기준
+    insurance: { keepYears: 10, lumpMax: 1e8, oldLumpMax: 2e8, monthlyMax: 1.5e6, monthlyPayYears: 5, lifetimeStartAge: 55, rulesFrom: '2017-04-01', interestRate: 0.154 },
+    lifeExpectancy: 90, // 종신형 수령기간을 셀 때 쓰는 가정
+    health: '연금저축·IRP·퇴직연금에서 받는 연금은 현재 건강보험료 부과 소득에 들어가지 않습니다. 국민연금 등 공적연금은 피부양자 소득 기준(연 2,000만원)과 지역보험료에 반영됩니다.',
+  };
+
   // ---------------- 변경 예정·논의 중 세법 ----------------
   R.pending = [
     { id: 'jb27', area: '보유세', status: 'passed', effective: '2027-01-01', title: '1세대1주택 종부세 실거주 공제 14억',
@@ -193,6 +235,12 @@
     { id: 'lumpUp', area: '상속·증여', status: 'discussed', effective: null, title: '상속세 일괄공제·배우자공제 상향',
       summary: '일괄공제 5억→8억·10억, 배우자공제 최저 5억→7억·10억 등 의원 발의. 2024년 자녀공제 5억 정부안은 부결. 현재는 현행 유지.',
       source: 'eroun' },
+    { id: 'irpYouth', area: '연금', status: 'proposed', effective: '2027-01-01', title: '청년 IRP 세액공제율 15% 일원화',
+      summary: '만 15~34세(병역 최대 6년 가산) 청년이 퇴직연금계좌(IRP·DC 개인부담)에 낸 돈은 소득과 관계없이 15%(지방세 포함 16.5%) 세액공제. 2027년 납입분부터. 2026.8.3 정부안 — 12.2 본회의 통과 법안에 들어갔는지 확인되지 않아 \'미확정 세법도 반영\'을 켰을 때만 계산합니다.',
+      source: 'korea-taxreform26' },
+    { id: 'retireFund', area: '연금', status: 'discussed', effective: '2028-01-01', title: '퇴직연금 의무화(사외적립)·기금형 퇴직연금',
+      summary: '정부 퇴직연금 기능강화 방안(2026.10.29): 2028년 100인 이상, 2029년 10~99인, 2030년 10인 미만 사업장 퇴직급여 사외적립 의무화와 기금형 퇴직연금 확대. 근로자퇴직급여보장법 개정안 국회 심사 중. 세금 계산 방식은 바뀌지 않습니다.',
+      source: 'lawtimes-retire' },
     { id: 'thz', area: '부동산 규제', status: 'discussed', effective: '2027-01-01', title: '토지거래허가구역(서울 전역·경기 12곳) 기한 만료',
       summary: '2026.12.31 지정 기한 만료 예정 — 연장 여부 발표를 확인하세요. 동탄·기흥·구리는 2027.12.31까지.',
       source: 'mediapen-thz' },
@@ -228,6 +276,15 @@
     'eroun': { t: '이로운넷 — 상속세 공제·세율·과세방식 개편 국회 검토', u: 'https://www.eroun.net/news/articleView.html?idxno=67122', kind: '보도' },
     'mediapen-thz': { t: '미디어펜 — 동탄·기흥·구리 3중 규제, 서울 토허제 해제 멀어져', u: 'https://www.mediapen.com/news/view/1107540', kind: '보도' },
     'lawtimes-sur': { t: '법률신문 — 시행령 개정으로 본 다주택자 양도소득세 중과 유예 종료', u: 'https://www.lawtimes.co.kr/news/articleView.html?idxno=218007', kind: '보도' },
+    'nts-pension': { t: '국세청 126 자주 묻는 질문 — 연금계좌 세액공제(소득세법 제59조의3)', u: 'https://call.nts.go.kr/call/qna/selectQnaInfo.do?mi=1318&ctgId=CTG11905', kind: '공식' },
+    'fss-pension': { t: '금융감독원 통합연금포털 — 내 연금(퇴직연금·개인연금) 한 번에 조회', u: 'https://100lifeplan.fss.or.kr', kind: '공식' },
+    'korea-taxreform26': { t: '정책브리핑 — 청년·서민 세 부담 낮추고 지방 지원 늘린다…2026 세제개편안', u: 'https://www.korea.kr/news/policyNewsView.do?newsId=148969870', kind: '공식' },
+    'fn-retire50': { t: '파이낸셜뉴스 — 퇴직급여, 20년 넘게 연금으로 받으면 세금 절반 깎아준다', u: 'https://www.fnnews.com/news/202502241820548966', kind: '보도' },
+    'bravo-2026': { t: '브라보마이라이프 — 2026년 이렇게 달라진다①(종신형 연금 3%, 퇴직소득 연금수령 50% 경감)', u: 'https://bravo.etoday.co.kr/view/atc_view/18390', kind: '보도' },
+    'jkn-1500': { t: '재경일보 — 사적연금 1,500만원 넘으면 과세 방식 바뀐다', u: 'https://news.jkn.co.kr/post/1046723', kind: '보도' },
+    'mt-irp-youth': { t: '머니투데이(2026.8.3) — 청년에게 월세·퇴직연금 세제혜택 두텁게', u: 'https://www.mt.co.kr/economy/2026/08/03/2026080215352172442', kind: '보도' },
+    'nate-health': { t: '네이트뉴스(2026.10.20) — 사적연금 건보료 부과 0…한도 초과 인출 땐 세금 100%', u: 'https://m.news.nate.com/view/20261020n00414', kind: '보도' },
+    'lawtimes-retire': { t: '법률신문 — 퇴직급여 사외적립 의무화 및 기금형 퇴직연금 확대 추진', u: 'https://www.lawtimes.co.kr/news/articleView.html?idxno=229276', kind: '보도' },
   };
 
   AM.rules = R;

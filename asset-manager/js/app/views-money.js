@@ -21,6 +21,7 @@
         <div class="kpi"><p class="k">평가손익</p><p class="v num">${ui.ws(sumScope(st.movables, (m) => (+m.value || 0) - (+m.cost || +m.value || 0)))}</p><p class="d">취득가 입력분 기준</p></div>
         <div class="kpi"><p class="k">부채</p><p class="v num">${ui.ws(t.debt)}</p><p class="d">임대보증금 ${ui.ws(t.dep)} 별도</p></div>
       </div>
+      <p class="callout" style="margin-top:12px">연금저축·IRP·퇴직연금(DB·DC)·연금보험은 <a href="#pension">연금 화면</a>에서 따로 관리합니다. 세액공제 한도, 퇴직소득세, 수령 계획을 거기서 계산합니다.</p>
       ${Object.keys(groups).length ? join(Object.keys(groups), (g) => html`<div class="panel" style="margin-top:16px"><header><h2>${g}</h2><span class="mute small">${c.scope} ${ui.won(sumScope(groups[g], (m) => +m.value || 0))}</span></header>
         <table class="stack"><thead><tr><th>이름</th><th>종류</th><th>명의</th><th class="n">평가액</th><th class="n">취득가</th><th class="n">손익</th><th>만기</th></tr></thead>
         <tbody>${join(groups[g], (m) => html`<tr class="click" tabindex="0" data-act="mv-edit" data-id="${m.id}" style="${inScope(m.ownerId) ? '' : 'opacity:.6'}">
@@ -39,7 +40,7 @@
 
   const mvFields = (st) => [
     { name: 'name', label: '이름', placeholder: '예: ○○증권 계좌' },
-    { name: 'category', label: '종류', type: 'select', options: Object.keys(C.MOVABLE).map((k) => [k, C.MOVABLE[k].label]) },
+    { name: 'category', label: '종류', type: 'select', options: Object.keys(C.MOVABLE).filter((k) => k !== 'pension').map((k) => [k, C.MOVABLE[k].label]), hint: '연금저축·IRP·연금보험은 연금 화면에서 넣습니다' },
     { name: 'ownerId', label: '명의자', type: 'select', options: st.members.map((m) => [m.id, m.name || AM.family.relLabel(m.relation)]) },
     { name: 'value', label: '현재 평가액', type: 'money' },
     { name: 'cost', label: '취득가(원금)', type: 'money', hint: '해외주식·가상자산 양도차익 계산용' },

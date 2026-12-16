@@ -59,6 +59,12 @@
       lines.push(`부동산: ${AM.property.typeLabel(re.type)} ${re.sido} ${re.sgg}, 소유 ${re.owners.map((o) => rel(o.memberId) + ' ' + o.share + '%').join('/')}, 취득 ${re.acqDate} ${u.wonShort(+re.acqPrice)}, 시세 ${u.wonShort(+re.marketPrice)}, 공시 ${u.wonShort(+re.officialPrice)}, 거주 ${oh.resYears.toFixed(1)}년, 가구 주택 ${oh.count}채${re.rental && re.rental.isRented ? ', 임대 중' : ''}${re.redev && re.redev.kind !== 'none' ? ', ' + AM.catalog.REDEV_KIND[re.redev.kind] + ' 진행' : ''}${re.plan && re.plan.sellDate ? ', 매도 계획 ' + re.plan.sellDate : ''}`);
     }
     for (const m of st.movables) lines.push(`금융·동산: ${(AM.catalog.MOVABLE[m.category] || {}).label} ${rel(m.ownerId)} ${u.wonShort(+m.value)}${+m.cost ? ' (취득 ' + u.wonShort(+m.cost) + ')' : ''}`);
+    for (const p of st.pensions || []) {
+      const k = AM.pension.KIND[p.kind]; if (!k) continue;
+      const yr = String(u.year(c.asOf));
+      lines.push(`연금: ${k.label} ${rel(p.ownerId)} 평가 ${u.wonShort(+p.value || 0)}${(p.contrib || {})[yr] ? ', 올해 납입 ' + u.wonShort(+p.contrib[yr]) : ''}${+p.retirement ? ', 이연퇴직소득 ' + u.wonShort(+p.retirement) : ''}${p.retire && p.retire.date ? ', 퇴직 예정 ' + p.retire.date : ''}${p.plan ? `, ${p.plan.lump ? '일시금' : `${p.plan.startAge || 60}세부터 ${p.plan.lifetime ? '종신' : (p.plan.years || 20) + '년'}`} 수령 계획` : ''}`);
+    }
+    for (const m of st.members) if (m.income && +m.income.amount) lines.push(`소득: ${rel(m.id)} ${m.income.kind === 'global' ? '종합소득금액' : '총급여'} ${u.wonShort(+m.income.amount)}`);
     for (const g of st.gifts) lines.push(`증여: ${g.date} ${rel(g.donorId)}→${rel(g.recipientId)} ${u.wonShort(+g.value)}`);
     for (const sc of st.scenarios) { const r = c.inherit(sc); if (r) lines.push(`상속 가정: ${rel(sc.decedentId)} ${sc.date}, 과세표준 ${u.wonShort(r.base)}, 상속세 ${u.wonShort(r.payable)}`); }
     lines.push('이미 드린 조언 제목: ' + adv.all.map((a) => a.title).join(' / '));
@@ -74,6 +80,7 @@
     else if (t === 'gift') app.go('gifts');
     else if (t === 'scenario') { app.sel.sc = id; app.go('inheritance'); }
     else if (t === 'movable') app.go('money');
+    else if (t === 'pension') { app.sel.pn = id || null; app.go('pension'); }
   };
   app.acts['adv-ai'] = async () => {
     const sample = app.flags.sampleFn; if (!sample) return;

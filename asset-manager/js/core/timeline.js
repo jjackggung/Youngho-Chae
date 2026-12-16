@@ -11,6 +11,7 @@
     law: { label: '세법 시행', tone: 'info' },
     gift: { label: '증여 공제', tone: 'good' },
     plan: { label: '내 계획', tone: 'neutral' },
+    pension: { label: '연금', tone: 'good' },
   };
 
   function safe(fn, fb) { try { return fn(); } catch (e) { return fb; } }
@@ -76,6 +77,9 @@
       add(`${y}-05-31`, '종합소득세·해외주식 양도세 확정신고 기한', 'calendar');
     }
     if (hasStock) add(u.endOfMonth(`${u.year(asOf)}-12-01`), '해외주식 손익통산 기준일(연말 매도 시 결제일 확인)', 'calendar');
+
+    // 연금: 연말 납입 마감, 수령 가능일, 퇴직, 연금보험 10년, 세율 변경 나이
+    if (AM.pension) for (const e of safe(() => AM.pension.events(state, asOf, opts), [])) add(e.date, e.title, 'pension', { refType: 'pension', refId: e.refId, asset: e.asset });
 
     // 세법 시행일
     const law = [

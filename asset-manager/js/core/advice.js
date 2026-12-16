@@ -388,7 +388,8 @@
       title: 'ISA 계좌로 금융소득 비과세 받기',
       body: '중개형 ISA는 손익통산 후 200만원(서민형 400만원)까지 비과세, 초과분은 9.9% 분리과세입니다. 의무가입 3년 후 연금계좌로 옮기면 추가 세액공제도 받습니다.',
       officer: '금융소득종합과세(연 2천만원 초과) 대상이 되기 쉬운 배당·이자 자산을 ISA로 옮기는 것이 효과적입니다.', basis: '조세특례제한법 제91조의18' });
-    if (!mov.some((x) => x.category === 'pension')) push({ style: 'aggressive', area: '금융', priority: 28, risk: 'low',
+    const hasPensionAcct = mov.some((x) => x.category === 'pension') || (state.pensions || []).some((p) => ['savings', 'irp', 'dc'].includes(p.kind));
+    if (!hasPensionAcct) push({ style: 'aggressive', area: '연금', priority: 28, risk: 'low',
       title: '연금저축·IRP 세액공제(연 900만원 한도)',
       body: '연금저축 600만원 + IRP 합산 900만원까지 납입액의 13.2%(총급여 5,500만원 이하 16.5%)를 세액공제받습니다.',
       saving: 9e6 * 0.132, savingNote: '연 900만원 납입, 13.2% 가정',
@@ -414,6 +415,9 @@
         body: `부부 공동명의 1주택은 9월 16~30일 1주택자 특례를 신청하면 12억 공제와 고령자·장기보유 세액공제를 받을 수 있습니다. 올해 기준 ${u.won(y26.jointAlt.current)} → ${u.won(y26.jointAlt.total)}.`,
         saving: y26.jointAlt.current - y26.jointAlt.total, officer: '한 번 신청하면 다음 해에도 유지되니 매년 유불리를 다시 비교하세요.', basis: '종부세법 제10조의2' });
     }
+
+    // 연금(퇴직연금·개인연금): 세액공제, 퇴직금 수령 방법, 수령 계획, 연금보험 비과세
+    if (AM.pension) for (const x of safe(() => AM.pension.adviceItems(state, asOf, opts), [])) push(x);
 
     // 정렬: 우선순위 → 절감액
     out.sort((a, b) => (b.priority - a.priority) || ((b.saving || 0) - (a.saving || 0)));

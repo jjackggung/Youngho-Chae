@@ -13,7 +13,10 @@
   function migrate(st) {
     const base = AM.sample.empty();
     st = st && typeof st === 'object' ? st : base;
-    for (const k of ['members', 'realEstates', 'movables', 'liabilities', 'gifts', 'scenarios']) if (!Array.isArray(st[k])) st[k] = [];
+    for (const k of ['members', 'realEstates', 'movables', 'liabilities', 'gifts', 'scenarios', 'pensions']) if (!Array.isArray(st[k])) st[k] = [];
+    // 2판: 금융자산에 넣어 둔 '연금저축·IRP'를 연금 목록으로 옮긴다
+    if (AM.pension) AM.pension.adopt(st);
+    for (const p of st.pensions) { p.contrib = p.contrib && typeof p.contrib === 'object' ? p.contrib : {}; p.isa = p.isa && typeof p.isa === 'object' ? p.isa : {}; p.plan = p.plan && typeof p.plan === 'object' ? p.plan : {}; }
     st.meta = Object.assign({ sample: false, createdAt: Date.now() }, st.meta || {});
     st.settings = Object.assign({}, base.settings, st.settings || {});
     if (!st.members.some((m) => m.relation === 'self')) st.members.unshift({ id: 'me', name: '본인', relation: 'self', birth: '' });
@@ -25,7 +28,7 @@
       re.plan = re.plan || {};
     }
     for (const sc of st.scenarios) { sc.growth = sc.growth || { realEstate: 0, financial: 0 }; sc.cohabit = sc.cohabit || { eligible: false }; sc.extraAssets = sc.extraAssets || []; sc.extraDebts = sc.extraDebts || []; }
-    st.version = 1;
+    st.version = 2;
     return st;
   }
 
@@ -169,8 +172,10 @@
       const fin = u.sum(mv.filter((m) => (AM.catalog.MOVABLE[m.category] || {}).financial), (m) => +m.value || 0);
       const other = u.sum(mv.filter((m) => !(AM.catalog.MOVABLE[m.category] || {}).financial), (m) => +m.value || 0);
       const debt = u.sum(lb, (l) => +l.balance || 0);
-      const assets = reVal + fin + other;
-      return { reRows, mv, lb, reVal, dep, fin, other, debt, assets, liab: debt + dep, net: assets - debt - dep };
+      const pn = (st.pensions || []).filter((p) => ids.includes(p.ownerId));
+      const pen = u.sum(pn, (p) => +p.value || 0);
+      const assets = reVal + fin + other + pen;
+      return { reRows, mv, lb, pn, reVal, dep, fin, other, pen, debt, assets, liab: debt + dep, net: assets - debt - dep };
     });
   }
 

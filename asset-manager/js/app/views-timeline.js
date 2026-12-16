@@ -4,7 +4,7 @@
   const u = AM.u, ui = AM.ui, T = AM.timeline;
   const { html, join, raw } = ui;
   const app = AM.app = AM.app || {}; app.views = app.views || {}; app.acts = app.acts || {};
-  const TONE = { deadline: 'bad', tax: 'ok', rule: 'cond', calendar: 'line', law: 'acc', gift: 'ok', plan: 'info' };
+  const TONE = { deadline: 'bad', tax: 'ok', rule: 'cond', calendar: 'line', law: 'acc', gift: 'ok', plan: 'info', pension: 'ok' };
 
   function render(c) {
     const years = app.sel.tlYears || 3; const kind = app.sel.tlKind || '';

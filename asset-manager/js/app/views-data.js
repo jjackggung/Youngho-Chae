@@ -20,9 +20,10 @@
         <table class="stack"><thead><tr><th>이름</th><th>관계</th><th>생년월일</th><th>세대</th><th>명의 자산</th></tr></thead><tbody>${join(st.members, (m) => {
           const reN = st.realEstates.filter((r) => (r.owners || []).some((o) => o.memberId === m.id)).length;
           const mvN = st.movables.filter((x) => x.ownerId === m.id).length;
+          const pnN = (st.pensions || []).filter((x) => x.ownerId === m.id).length;
           return html`<tr class="click" tabindex="0" data-act="mem-edit" data-id="${m.id}"><td data-l="이름"><b>${m.name || '—'}</b>${m.alive === false ? html` <span class="chip line">사망</span>` : ''}</td><td data-l="관계">${F.relLabel(m.relation)}</td>
             <td data-l="생년월일" class="num">${m.birth ? u.korDate(m.birth) + ` (만 ${u.age(m.birth, c.asOf)}세)` : '—'}</td><td data-l="세대">${F.inHousehold(m, c.asOf) ? '같은 세대' : '별도'}${m.household === true || m.household === false ? html` <span class="small mute">직접 지정</span>` : ''}</td>
-            <td data-l="명의 자산">${reN ? `부동산 ${reN}` : ''}${reN && mvN ? ' · ' : ''}${mvN ? `금융 ${mvN}` : ''}</td></tr>`;
+            <td data-l="명의 자산">${[reN ? `부동산 ${reN}` : '', mvN ? `금융 ${mvN}` : '', pnN ? `연금 ${pnN}` : ''].filter(Boolean).join(' · ')}</td></tr>`;
         })}</tbody></table>
       </div>
 
@@ -57,6 +58,7 @@
   }
 
   const REL_OPTS = Object.keys(F.REL).map((k) => [k, F.REL[k].label]);
+  const INCOME_KIND = [['wage', '근로소득만(총급여)'], ['global', '사업·연금 등 종합소득(종합소득금액)']];
   function editMember(id) {
     const st = S.get();
     const base = id ? st.members.find((m) => m.id === id) : { id: u.uid('m'), relation: 'child' };
@@ -68,16 +70,23 @@
       { name: 'side', label: '조부모 쪽 구분', placeholder: '예: 친가 / 외가' },
       { name: 'alive', label: '사망', type: 'check' },
       { name: 'disabled', label: '장애인(상속 공제)', type: 'check' },
+      { section: '소득(연금 세액공제율 판단)' },
+      { name: 'income.kind', label: '소득 종류', type: 'select', options: INCOME_KIND },
+      { name: 'income.amount', label: '연 소득', type: 'money', hint: '근로소득만 있으면 총급여, 그 밖에는 종합소득금액' },
+      { name: 'income.taxBefore', label: '연금 공제 전 결정세액(선택)', type: 'money', hint: '연말정산 결과 — 공제받지 못하고 버려지는 금액 계산용' },
+      { name: 'military', label: '병역 기간(년, 청년 판단)', type: 'number', step: '1' },
     ];
     const view = Object.assign({}, base, { household: base.household === true ? 'true' : base.household === false ? 'false' : '', alive: base.alive === false });
     const actions = [{ label: '취소', kind: 'ghost' }];
     if (id && base.relation !== 'self') actions.unshift({ label: '삭제', kind: 'danger', onClick: () => {
-      const used = st.realEstates.some((r) => (r.owners || []).some((o) => o.memberId === id)) || st.movables.some((x) => x.ownerId === id) || st.gifts.some((g) => g.donorId === id || g.recipientId === id);
+      const used = st.realEstates.some((r) => (r.owners || []).some((o) => o.memberId === id)) || st.movables.some((x) => x.ownerId === id) || (st.pensions || []).some((x) => x.ownerId === id) || st.gifts.some((g) => g.donorId === id || g.recipientId === id);
       if (used) { ui.toast('이 사람 명의 자산이나 증여 기록이 있어 삭제할 수 없습니다. 먼저 옮기거나 지우세요.'); return false; }
       app.commit((d) => { d.members = d.members.filter((m) => m.id !== id); }, '구성원 삭제');
     } });
     actions.push({ label: '저장', kind: 'accent', onClick: (dlg) => {
       const v = ui.read(dlg, fields, JSON.parse(JSON.stringify(base)));
+      if (v.income && !(+v.income.amount > 0) && !(+v.income.taxBefore > 0)) delete v.income;
+      if (!(+v.military > 0)) delete v.military;
       v.household = v.household === 'true' ? true : v.household === 'false' ? false : null;
       v.alive = v.alive ? false : undefined;
       if (v.household === null) delete v.household; if (v.alive === undefined) delete v.alive;
