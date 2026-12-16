@@ -13,7 +13,7 @@
 
   function render(c) {
     const days = u.diffDays(R.meta.verifiedAt, u.today());
-    const order = { passed: 0, proposed: 1, discussed: 2 };
+    const order = { current: -1, passed: 0, proposed: 1, discussed: 2 };
     const pend = R.pending.slice().sort((a, b) => (order[a.status] - order[b.status]) || u.cmp(a.effective || '9999-12-31', b.effective || '9999-12-31'));
     const comp = R.holding.comp;
     const srcGroups = {}; for (const k of Object.keys(R.sources)) { const s = R.sources[k]; (srcGroups[s.kind] = srcGroups[s.kind] || []).push(s); }
@@ -50,6 +50,7 @@
             <tr><td>세율(과표 12~25억, 1·2주택)</td>${join(comp, (r) => html`<td class="n">${pctr(r.rates2[3][1])}</td>`)}</tr>
           </tbody></table>
           <p class="small mute">${R.holding.residentException}. 세부담상한 150%.</p></div>
+        ${pensionPanels(c)}
         <div class="panel"><h3>상속공제</h3><dl class="kv"><dt>일괄공제(또는 기초 2억+인적공제)</dt><dd>5억</dd><dt>배우자 상속공제</dt><dd>5억~30억</dd><dt>금융재산 상속공제</dt><dd>최대 2억</dd><dt>동거주택 상속공제</dt><dd>최대 6억</dd><dt>사전증여 합산(상속인/비상속인)</dt><dd>10년/5년</dd><dt>신고기한</dt><dd>개시 달 말일부터 6개월</dd></dl></div>
       </div>
 
@@ -60,6 +61,43 @@
       <div class="grid g3">${join(['공식', '전문가', '보도'], (k) => srcGroups[k] ? html`<div class="panel"><h3>${k === '공식' ? '정부·공공기관' : k === '전문가' ? '전문가 자료' : '언론 보도(개정 내용 확인용)'}</h3><ul class="list-plain">${join(srcGroups[k], (s) => html`<li><a href="${s.u}" rel="noopener" target="_blank">${s.t}</a></li>`)}</ul></div>` : '')}</div>
       <p class="callout" style="margin-top:16px">이 도구는 세무 상담이나 신고를 대신하지 않습니다. 같은 사실관계라도 예규·판례에 따라 결과가 달라질 수 있으니, 큰 거래 전에는 국세청 126 상담이나 세무사의 확인을 받으세요.</p>
     </section>`;
+  }
+
+  // 연금(퇴직연금·개인연금): 계산에 쓰는 값을 규칙표에서 그대로 보여 준다
+  function pensionPanels(c) {
+    const PN = R.pension; const cr = PN.credit; const L = 1 + PN.local;
+    const ages = PN.ageRates.slice().sort((a, b) => a[0] - b[0]);
+    const ageRows = ages.map(([a, r], i) => {
+      const from = i === 0 ? PN.minAge : a; const next = ages[i + 1];
+      return [next ? `${from}~${next[0] - 1}세` : `${from}세 이상`, r];
+    });
+    const life = u.pick(PN.lifetime, c.asOf); const ratio = u.pick(PN.retireRatio, c.asOf);
+    let prev = 0;
+    const ratioRows = ratio.steps.map(([upTo, r]) => { const row = [upTo === Infinity ? `${prev + 1}년차부터` : `${prev + 1}~${upTo}년차`, r]; prev = upTo; return row; });
+    const I = PN.insurance;
+    return html`<div class="panel"><h3>연금계좌 세액공제(퇴직연금·개인연금)</h3>
+        <dl class="kv"><dt>연금저축 한도</dt><dd>연 ${ui.ws(cr.savingsLimit)}</dd><dt>IRP·DC 추가납입 합산 한도</dt><dd>연 ${ui.ws(cr.totalLimit)}</dd>
+          <dt>ISA 만기 자금을 옮기면</dt><dd>옮긴 금액의 ${pctr(cr.isaRate)}(최대 ${ui.ws(cr.isaMax)}) 추가</dd>
+          <dt>공제율 ${u.pct(cr.high * L, 1)}</dt><dd>총급여 ${ui.ws(cr.wageCut)} 이하(종합소득 ${ui.ws(cr.globalCut)})</dd><dt>공제율 ${u.pct(cr.low * L, 1)}</dt><dd>그 초과</dd></dl>
+        <h3 style="margin-top:12px">연금으로 받는 요건</h3>
+        <dl class="kv"><dt>나이·가입기간</dt><dd>${PN.minAge}세 이후 · 가입 ${PN.minJoinYears}년(퇴직금 이전분 제외)</dd>
+          <dt>연금수령한도(1년)</dt><dd>평가액 ÷ (${PN.limitFreeYear} − 연차) × ${pctr(PN.limitFactor)}</dd>
+          <dt>한도 없음</dt><dd>${PN.limitFreeYear}년차부터(2013.3.1 전 가입은 ${PN.oldAccountBase}년차부터 셈)</dd>
+          <dt>찾는 순서</dt><dd>공제 안 받은 원금 → 퇴직금 → 공제받은 원금·수익</dd>
+          <dt>중도 인출·한도 초과</dt><dd>기타소득 ${u.pct(PN.otherRate * L, 1)}(퇴직금 부분은 퇴직소득세 100%)</dd></dl>
+        <p class="small mute" style="margin:10px 0 0">출처: <a href="${R.sources['nts-pension'].u}" rel="noopener" target="_blank">${R.sources['nts-pension'].t}</a></p></div>
+      <div class="panel"><h3>연금을 받을 때 세금(지방소득세 포함)</h3>
+        <table><thead><tr><th>세액공제 원금·운용수익</th><th class="n">세율</th></tr></thead><tbody>
+          ${join(ageRows, ([l, r]) => html`<tr><td>${l}</td><td class="n">${u.pct(r * L, 1)}</td></tr>`)}
+          <tr><td>종신형 연금(나이 무관, 낮은 쪽)</td><td class="n">${u.pct(life.rate * L, 1)}${life.label ? html`<div class="small mute">${life.label}</div>` : ''}</td></tr>
+          <tr><td>사적연금 연 ${ui.ws(PN.separateLimit)} 초과</td><td class="n">전액 ${u.pct(PN.overRate * L, 1)} 또는 종합과세</td></tr>
+        </tbody></table>
+        <table style="margin-top:10px"><thead><tr><th>퇴직금을 연금으로(실제 수령연차)</th><th class="n">퇴직소득세의</th></tr></thead><tbody>
+          ${join(ratioRows, ([l, r]) => html`<tr><td>${l}</td><td class="n">${pctr(r)}</td></tr>`)}<tr><td>일시금·연금외수령</td><td class="n">100%</td></tr></tbody></table>
+        ${ratio.label ? html`<p class="small mute" style="margin:6px 0 0">${ratio.label}</p>` : ''}
+        <h3 style="margin-top:12px">연금보험 이자 비과세(${u.korDate(I.rulesFrom)} 이후 계약)</h3>
+        <dl class="kv"><dt>공통</dt><dd>${I.keepYears}년 이상 유지</dd><dt>월납</dt><dd>${I.monthlyPayYears}년 이상 납입 · 월 ${ui.ws(I.monthlyMax)} 이하</dd><dt>일시납</dt><dd>1인 합계 ${ui.ws(I.lumpMax)} 이하</dd><dt>종신형</dt><dd>${I.lifetimeStartAge}세 이후 개시 · 사망 때까지 연금</dd></dl>
+        <p class="small mute" style="margin:10px 0 0">${PN.health}</p></div>`;
   }
 
   app.views.law = { render };

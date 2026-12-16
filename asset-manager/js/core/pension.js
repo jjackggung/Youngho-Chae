@@ -94,10 +94,14 @@
       over: Math.max(0, savings - c.savingsLimit) + Math.max(0, retire - Math.max(0, c.totalLimit - eligSavings)), // 한도를 넘겨 낸 돈(다음 해 전환 가능)
     };
   }
-  // 세액공제를 따질 사람: 계좌가 있거나 소득을 넣은 성인
-  function creditPeople(state, ids) {
-    const has = new Set(list(state, ids).filter((p) => KIND[p.kind].credit).map((p) => p.ownerId));
-    return (state.members || []).filter((m) => isAlive(m) && (!ids || ids.includes(m.id)) && (has.has(m.id) || num((m.income || {}).amount) > 0));
+  /* 세액공제를 따질 사람.
+   * 기본: 소득을 넣었거나 그해 납입한 사람(조언·일정에 씀 — 소득 없는 은퇴자에게 '더 내면 환급'을 권하지 않도록)
+   * all: 공제 대상 계좌가 있거나 소득을 넣은 사람(화면 목록용) */
+  function creditPeople(state, ids, year, all) {
+    const accts = list(state, ids).filter((p) => KIND[p.kind].credit);
+    const owners = new Set(accts.map((p) => p.ownerId));
+    const paid = new Set(accts.filter((p) => yearMap(p.contrib, year) > 0 || yearMap(p.isa, year) > 0).map((p) => p.ownerId));
+    return (state.members || []).filter((m) => isAlive(m) && (!ids || ids.includes(m.id)) && (num((m.income || {}).amount) > 0 || (all ? owners.has(m.id) : paid.has(m.id))));
   }
 
   // ---------- 2) 퇴직소득세 ----------
@@ -327,11 +331,11 @@
     } else if (pay === 'lump') {
       const max = newRules ? I.lumpMax : I.oldLumpMax;
       items.push({ ok: num(ins.premium) <= max, text: `일시납 보험료 1인 합계 ${u.wonShort(max)} 이하(입력 ${u.wonShort(num(ins.premium))})` });
-      items.push({ ok: kept, text: `10년 이상 유지${keepDate ? ` — ${u.korDate(keepDate)}` : '(가입일 미입력)'}` });
+      items.push({ ok: kept, text: `10년 이상 유지${keepDate ? ` — ${u.korDate(keepDate)}` : '(가입일 미입력)'}`, wait: keepDate ? 'keep' : 'input' });
     } else {
       items.push({ ok: !newRules || num(ins.premium) <= I.monthlyMax, text: newRules ? `월 보험료 150만원 이하(입력 ${u.wonShort(num(ins.premium))})` : '2017.4.1 전 계약: 월 보험료 한도 없음' });
-      items.push({ ok: (+ins.payYears || 0) >= I.monthlyPayYears ? true : (+ins.payYears ? false : null), text: `납입기간 5년 이상(입력 ${ins.payYears ? ins.payYears + '년' : '없음'})` });
-      items.push({ ok: kept, text: `10년 이상 유지${keepDate ? ` — ${u.korDate(keepDate)}` : '(가입일 미입력)'}` });
+      items.push({ ok: (+ins.payYears || 0) >= I.monthlyPayYears ? true : (+ins.payYears ? false : null), text: `납입기간 5년 이상(입력 ${ins.payYears ? ins.payYears + '년' : '없음'})`, wait: 'input' });
+      items.push({ ok: kept, text: `10년 이상 유지${keepDate ? ` — ${u.korDate(keepDate)}` : '(가입일 미입력)'}`, wait: keepDate ? 'keep' : 'input' });
     }
     const fail = items.some((x) => x.ok === false); const wait = items.some((x) => x.ok === null);
     return { status: fail ? 'fail' : wait ? 'wait' : 'ok', items, keepDate, pay };
@@ -340,9 +344,9 @@
   // ---------- 요약·일정·조언 ----------
   function summary(state, ids, asOf, opts) {
     const ps = list(state, ids); const y = u.year(asOf);
-    const people = creditPeople(state, ids);
+    const people = creditPeople(state, ids, y);
     const credits = people.map((m) => credit(state, m.id, y, opts));
-    const elig = ps.map((p) => ({ p, d: eligibleDate(p, byId(state, p.ownerId)) })).filter((x) => x.d && KIND[x.p.kind].account);
+    const elig = ps.map((p) => ({ p, d: eligibleDate(p, byId(state, p.ownerId)) })).filter((x) => x.d && KIND[x.p.kind].account && x.p.kind !== 'dc');
     const next = elig.filter((x) => u.cmp(x.d, asOf) > 0).sort((a, b) => u.cmp(a.d, b.d))[0] || null;
     return {
       total: u.sum(ps, (p) => num(p.value)), count: ps.length, accounts: ps,
@@ -356,7 +360,7 @@
     opts = opts || {};
     const out = []; const y = u.year(asOf);
     const add = (date, title, refId, asset) => { if (u.valid(date) && u.cmp(date, asOf) >= 0) out.push({ date, title, refId, asset }); };
-    for (const m of creditPeople(state, null)) {
+    for (const m of creditPeople(state, null, y)) {
       const c = credit(state, m.id, y, opts);
       if (c.roomTotal > 0) add(`${y}-12-31`, `${nameOf(state, m.id)} 연금계좌 세액공제 납입 마감 — 남은 한도 ${u.wonShort(c.roomTotal)}(최대 ${u.wonShort(c.fillRefund)} 환급)`, c.accounts[0] || '', '연금');
     }
@@ -403,7 +407,7 @@
     const out = []; const y = u.year(asOf); const L = LOCAL(); const P = R();
     const daysLeft = u.diffDays(asOf, `${y}-12-31`);
     // 1) 올해 세액공제 채우기
-    for (const m of creditPeople(state, null)) {
+    for (const m of creditPeople(state, null, y)) {
       const c = credit(state, m.id, y, opts); const nm = nameOf(state, m.id);
       const ref = c.accounts[0] ? [{ type: 'pension', id: c.accounts[0] }] : [{ type: 'pension', id: '' }];
       if (c.roomTotal > 0 && c.fillRefund >= 1e4) {
@@ -475,10 +479,10 @@
       const firstAcct = list(state, [id])[0];
       const ref = firstAcct ? [{ type: 'pension', id: firstAcct.id }] : [];
       if (sep && sep.extra > 1e5) out.push({ style: 'defensive', area: '연금', priority: 56, risk: 'mid', refs: ref,
-        title: `${nm}: ${sep.years[0]}년부터 연금이 1,500만원을 넘어 세율이 16.5%로`,
-        body: `지금 계획대로면 ${sep.years.length}개 연도에 세액공제 원금·운용수익에서 받는 연금이 연 1,500만원을 넘습니다. 그 해에는 전액 16.5% 분리과세(또는 종합과세)가 되어 3.3~5.5%보다 세금이 ${u.won(sep.extra)} 늘어납니다. 수령 기간을 늘리거나 시작을 늦추면 됩니다.`,
-        saving: sep.extra, savingNote: '같은 금액을 연 1,500만원 이하로 나눠 받는다고 가정',
-        officer: '1,500만원은 퇴직금을 옮긴 부분(이연퇴직소득)과 공제받지 않은 원금, 의료비 등 부득이한 인출은 빼고 셉니다. 넘는 해에는 종합과세와 16.5% 중 유리한 쪽을 고를 수 있습니다.',
+        title: `${nm}: ${sep.years[0]}년부터 사적연금이 연 1,500만원을 넘습니다`,
+        body: `지금 계획대로면 ${sep.years.length}개 연도(${sep.years[0]}~${sep.years[sep.years.length - 1]}년 중)에 세액공제 원금·운용수익에서 받는 연금이 연 1,500만원을 넘습니다. 그 해에는 3.3~5.5% 분리과세를 쓸 수 없고 16.5% 분리과세와 종합과세 중에서 골라야 해, 16.5%를 고르면 세금이 최대 ${u.won(sep.extra)} 늘어납니다. 계좌별 수령 기간을 늘리거나 시작 시기를 나누면 1,500만원 안으로 맞출 수 있습니다.`,
+        saving: sep.extra, savingNote: '16.5% 분리과세 기준 최대치 · 다른 소득이 적으면 종합과세가 더 쌀 수 있음',
+        officer: '1,500만원은 퇴직금을 옮긴 부분(이연퇴직소득)과 공제받지 않은 원금, 의료비 등 부득이한 인출은 빼고 셉니다. 넘는 해에는 다음 해 5월 종합소득세 신고 때 종합과세와 16.5% 분리과세 중 유리한 쪽을 고릅니다. 국민연금 등 다른 소득이 많을수록 16.5%가 유리합니다.',
         basis: '소득세법 제14조 ③ 9호, 제64조의4' });
       const lim = sim.warnings.find((w) => w.kind === 'limit');
       if (lim && lim.amount > 1e5) out.push({ style: 'defensive', area: '연금', priority: 62, risk: 'mid', refs: ref,

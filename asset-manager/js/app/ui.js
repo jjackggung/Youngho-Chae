@@ -197,7 +197,12 @@
       s += '</g><g class="axis">';
       const yr0 = new Date(x0).getFullYear(), yr1 = new Date(x1).getFullYear();
       const span = (x1 - x0) / 864e5;
-      if (span > 400) { for (let y = yr0; y <= yr1 + 1; y++) { const d = `${y}-01-01`; const t = Date.parse(d + 'T00:00:00'); if (t >= x0 && t <= x1) s += `<text x="${X(d)}" y="${H - 8}" text-anchor="middle">${y}</text>`; } }
+      if (span > 400) {
+        // 해마다 눈금을 달면 글자가 겹칠 때는 2·5·10년 간격으로 건너뛴다
+        const perYear = (W - pad.l - pad.r) / (span / 365.25);
+        const every = [1, 2, 5, 10, 20, 50].find((n) => perYear * n >= 40) || 50;
+        for (let y = Math.ceil(yr0 / every) * every; y <= yr1 + 1; y += every) { const d = `${y}-01-01`; const t = Date.parse(d + 'T00:00:00'); if (t >= x0 && t <= x1) s += `<text x="${X(d)}" y="${H - 8}" text-anchor="middle">${y}</text>`; }
+      }
       else { const n = Math.min(6, Math.max(2, Math.floor(W / 110))); for (let i = 0; i <= n; i++) { const t = new Date(x0 + (x1 - x0) * i / n); const d = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-01`; s += `<text x="${pad.l + (W - pad.l - pad.r) * i / n}" y="${H - 8}" text-anchor="${i === 0 ? 'start' : i === n ? 'end' : 'middle'}">${u.esc(d.slice(2, 7).replace('-', '.'))}</text>`; } }
       s += '</g>';
     } else {

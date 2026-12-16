@@ -5,12 +5,12 @@
 
   function sample() {
     return {
-      version: 1,
+      version: 2,
       meta: { sample: true, createdAt: Date.now() },
       settings: { asOf: '', view: 'household', usePending: false, reb: { serviceKey: '', proxy: '', lastSync: null } },
       members: [
-        { id: 'me', name: '본인', relation: 'self', birth: '1975-05-12' },
-        { id: 'sp', name: '배우자', relation: 'spouse', birth: '1977-09-03' },
+        { id: 'me', name: '본인', relation: 'self', birth: '1975-05-12', income: { kind: 'wage', amount: 9.5e7, taxBefore: 1.15e7 } },
+        { id: 'sp', name: '배우자', relation: 'spouse', birth: '1977-09-03', income: { kind: 'wage', amount: 4.8e7, taxBefore: 1.6e6 } },
         { id: 'c1', name: '첫째', relation: 'child', birth: '2003-02-14', household: true },
         { id: 'c2', name: '둘째', relation: 'child', birth: '2012-11-20' },
         { id: 'fa', name: '아버지', relation: 'parent', birth: '1948-03-02' },
@@ -62,12 +62,28 @@
         { id: 'mv_dep', name: '정기예금', category: 'deposit', ownerId: 'me', value: 1.2e8, cost: 1.2e8, maturity: '2027-03-31' },
         { id: 'mv_kr', name: '국내주식 계좌', category: 'stock_kr', ownerId: 'me', value: 8.5e7, cost: 7e7 },
         { id: 'mv_us', name: '미국주식 계좌', category: 'stock_us', ownerId: 'me', value: 1.6e8, cost: 9e7 },
-        { id: 'mv_isa', name: '중개형 ISA', category: 'isa', ownerId: 'sp', value: 3e7, cost: 2.7e7 },
-        { id: 'mv_pen', name: '연금저축', category: 'pension', ownerId: 'me', value: 4.2e7, cost: 3.6e7 },
+        { id: 'mv_isa', name: '중개형 ISA', category: 'isa', ownerId: 'sp', value: 3e7, cost: 2.7e7, maturity: '2027-01-29' },
         { id: 'mv_coin', name: '가상자산', category: 'crypto', ownerId: 'me', value: 1.2e7, cost: 1.5e7 },
         { id: 'mv_car', name: '자동차', category: 'car', ownerId: 'me', value: 3.5e7, cost: 6.2e7 },
         { id: 'mv_fa', name: '아버지 예금', category: 'deposit', ownerId: 'fa', value: 6e8, cost: 6e8 },
         { id: 'mv_mo', name: '어머니 예금', category: 'deposit', ownerId: 'mo', value: 2e8, cost: 2e8 },
+      ],
+      // 연금: 퇴직연금(DB·DC·IRP)과 개인연금(연금저축·연금보험). contrib·isa는 해마다 낸 금액
+      pensions: [
+        { id: 'pn_sav', name: '연금저축펀드', kind: 'savings', subtype: 'fund', ownerId: 'me', joinDate: '2014-03-10', value: 4.2e7, nonDeducted: 3e6, retirement: 0, retirementTax: 0,
+          contrib: { 2025: 6e6, 2026: 3e6 }, isa: {}, plan: { startAge: 60, years: 10, growth: 0.04, annual: 6e6 }, memo: '' },
+        { id: 'pn_irp', name: 'IRP', kind: 'irp', subtype: 'fund', ownerId: 'me', joinDate: '2019-01-15', value: 1.8e7, nonDeducted: 0, retirement: 0, retirementTax: 0,
+          contrib: { 2025: 3e6, 2026: 1e6 }, isa: {}, plan: { startAge: 60, years: 20, growth: 0.04, annual: 3e6 }, memo: '' },
+        { id: 'pn_db', name: '회사 퇴직연금(DB)', kind: 'db', ownerId: 'me', joinDate: '2003-01-02', value: 2.1e8,
+          retire: { hire: '2003-01-02', date: '2035-05-31', wage: 8.5e6, wageGrowth: 0.02 }, plan: { startAge: 60, years: 20, growth: 0.03, lump: false }, memo: '60세 정년 가정' },
+        { id: 'pn_ann', name: '연금보험(월납)', kind: 'annuity', ownerId: 'me', joinDate: '2018-06-01', value: 5.6e7,
+          ins: { pay: 'monthly', premium: 5e5, payYears: 10, paid: 5.1e7 }, plan: { startAge: 65, years: 20, growth: 0.025 }, memo: '' },
+        { id: 'pn_sp_sav', name: '연금저축보험', kind: 'savings', subtype: 'insurance', ownerId: 'sp', joinDate: '2011-05-20', value: 3.1e7, nonDeducted: 0, retirement: 0, retirementTax: 0,
+          contrib: { 2026: 4e6 }, isa: {}, plan: { startAge: 55, years: 10, growth: 0.025, annual: 4e6 }, memo: '2013년 3월 전 가입' },
+        { id: 'pn_sp_dc', name: '회사 퇴직연금(DC)', kind: 'dc', ownerId: 'sp', joinDate: '2016-03-02', value: 6.5e7, contrib: {}, isa: {},
+          retire: { hire: '2016-03-02', date: '2032-08-31', wage: 4.5e6 }, plan: { startAge: 56, years: 15, growth: 0.035 }, memo: '' },
+        { id: 'pn_fa', name: '아버지 연금저축', kind: 'savings', subtype: 'trust', ownerId: 'fa', joinDate: '2001-03-02', value: 8e7, nonDeducted: 1e7, retirement: 0, retirementTax: 0,
+          contrib: {}, isa: {}, plan: { startAge: 70, years: 15, growth: 0.02 }, memo: '2018년부터 수령 중' },
       ],
       liabilities: [
         { id: 'lb_mort', name: '송파 아파트 주택담보대출', type: 'mortgage', ownerId: 'me', balance: 3e8, rate: 0.041, maturity: '2045-06-20', reId: 're_songpa' },
@@ -86,10 +102,10 @@
 
   function empty() {
     return {
-      version: 1, meta: { sample: false, createdAt: Date.now() },
+      version: 2, meta: { sample: false, createdAt: Date.now() },
       settings: { asOf: '', view: 'household', usePending: false, reb: { serviceKey: '', proxy: '', lastSync: null } },
       members: [{ id: 'me', name: '본인', relation: 'self', birth: '' }],
-      realEstates: [], movables: [], liabilities: [], gifts: [], scenarios: [],
+      realEstates: [], movables: [], pensions: [], liabilities: [], gifts: [], scenarios: [],
     };
   }
 

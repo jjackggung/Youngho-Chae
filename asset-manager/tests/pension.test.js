@@ -253,6 +253,12 @@ test('일정·조언: 연말 납입 마감, 퇴직금 연금수령, 연금보험
     assert.ok(a.title && a.body && a.basis);
     assert.ok(Array.isArray(a.refs));
   }
+  // 소득도 올해 납입도 없는 사람(은퇴한 부모)에게는 '더 내면 환급'을 권하지 않는다
+  const retired = { id: 'fa', name: '아버지', relation: 'parent', birth: '1948-03-02' };
+  const st2 = state(ps.concat([{ id: 'f', kind: 'savings', ownerId: 'fa', joinDate: '2001-03-02', value: 8e7 }]), [me({ income: { kind: 'wage', amount: 5e7 } }), retired]);
+  assert.ok(!P.adviceItems(st2, '2026-12-15').some((a) => a.title.startsWith('아버지') && a.title.includes('환급')));
+  assert.deepEqual(P.creditPeople(st2, null, 2026).map((m) => m.id), ['me']);
+  assert.deepEqual(P.creditPeople(st2, null, 2026, true).map((m) => m.id), ['me', 'fa']);
   const sum = P.summary(st, null, '2026-12-15');
   assert.equal(sum.total, 3e7 + 1.5e8 + 4e7);
   assert.equal(sum.byGroup['퇴직연금'], 1.5e8);

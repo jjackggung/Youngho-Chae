@@ -203,6 +203,23 @@ tfoot td{font-weight:700;border-bottom:0}
 .adv .basis{font-size:12.5px;color:var(--mute)}
 .adv ul{margin:0;padding-left:1.2em}
 
+/* 연금 */
+.legend i.ghost{background:transparent;border:1px dashed var(--mute)}
+.legend i.dash{background:none;border-top:2px dashed var(--mute);height:0;width:18px;border-radius:0;vertical-align:4px}
+.pn-card{border:1px solid var(--rule);border-radius:var(--r);padding:12px 14px;display:grid;gap:8px;background:var(--panel);align-content:start}
+.pn-card .kv{margin:0}
+.pn-card p b{white-space:nowrap}
+.pn-check+.pn-check{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule)}
+.pn-check .list-plain li{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.pn-sum{margin:0 0 10px;max-width:560px}
+.pn-tbl th,.pn-tbl td{padding:6px 8px;font-size:13.5px}
+.pn-tbl td .chip{margin-right:4px}
+.kind-pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px}
+.kind-pick button{flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:left;padding:12px 14px;gap:2px;min-height:72px}
+.kind-pick button b{font-size:16px}
+.kind-pick button span{font-weight:400;font-size:13px;color:var(--mute)}
+tr.flash>td{background:var(--accent-soft)}
+
 /* 일정 */
 .tl{display:grid;gap:0}
 .tl .m{font-family:var(--fd);font-weight:800;font-size:18px;margin:18px 0 6px}
