@@ -3,7 +3,7 @@
 
 // ===================== 기본 값 =====================
 const GRAV = 1900, MAX_FALL = 780, WALK = 215, JUMP_V = 650, CLIMB_V = 165, LADDER_V = 175;
-const METER_NEED = 40, STEP = 1 / 60, SUPER_TIME = 14;
+const METER_NEED = 40, STEP = 1 / 60, SUPER_TIME = 14, SNEAK = 95;
 const ROCK = 100; // 보스가 던진 바위를 들고 있을 때
 const REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 const FONT = 'Jua, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif';
@@ -36,40 +36,44 @@ const CHAR_TILE = { '.': 0, '#': 1, d: 2, g: 3, s: 4, R: 5, b: 6, c: 7, x: 8, w:
 const GEM_INHERIT = { d: 2, g: 2, b: 2, s: 4, R: 5, c: 7 };
 
 const STAGES = [
-  { key: 'jungle', floor: '1층', name: '바나나 정글', music: 'jungle', kings: 5, need: 3, skyRows: 13, horizonRow: 13, emoji: '🌴',
+  { key: 'desert', floor: '1단계', name: '모래바람 사막', music: 'desert', medals: 6, need: 3, skyRows: 11, horizonRow: 11, emoji: '🏜️', mission: 'storm',
     reward: { title: '잡아 던지기', text: '{grab} 눌러 블록을 번쩍 들고, 한 번 더 눌러 휙 던져요!' } },
-  { key: 'mushroom', floor: '2층', name: '알록달록 버섯 숲', music: 'mushroom', kings: 5, need: 3, emoji: '🍄',
+  { key: 'sea', floor: '2단계', name: '출렁출렁 바닷가', music: 'sea', medals: 6, need: 3, skyRows: 11, horizonRow: 11, emoji: '🌊', mission: 'typhoon',
     reward: { title: '두 번 점프', text: '공중에서 {jump} 한 번 더 누르면 한 번 더 뛰어올라요!' } },
-  { key: 'sand', floor: '3층', name: '반짝 모래 동굴', music: 'sand', kings: 5, need: 3, emoji: '🏜️',
+  { key: 'land', floor: '3단계', name: '흔들흔들 바나나 마을', music: 'land', medals: 6, need: 3, skyRows: 13, horizonRow: 13, emoji: '🏘️', mission: 'quake',
     reward: { title: '슈퍼 뭉치', text: '바나나를 40개 모으면 {super} 눌러 슈퍼 뭉치로 변신해요!' } },
-  { key: 'dino', floor: '4층', name: '쿵쿵 공룡 화석 동굴', music: 'dino', kings: 5, need: 3, emoji: '🦖',
+  { key: 'ice', floor: '4단계', name: '꽁꽁 얼음 동굴', music: 'ice', medals: 6, need: 4, emoji: '🧊', mission: 'icicle',
     reward: { title: '바나나 자석', text: '멀리 있는 바나나도 쏙쏙 끌려와요!' } },
-  { key: 'ice', floor: '5층', name: '꽁꽁 얼음 동굴', music: 'ice', kings: 5, need: 3, emoji: '🧊',
+  { key: 'volcano', floor: '5단계', name: '부글부글 화산', music: 'volcano', medals: 6, need: 4, emoji: '🌋', mission: 'eruption',
     reward: { title: '왕주먹', text: '펀치가 더 세지고, 한 번에 더 넓게 부서져요!' } },
-  { key: 'candy', floor: '6층', name: '달콤 사탕 동굴', music: 'candy', kings: 5, need: 3, emoji: '🍭',
+  { key: 'dark', floor: '6단계', name: '깜깜 곰 동굴', music: 'dark', medals: 6, need: 4, emoji: '🐻', mission: 'bear',
     reward: { title: '하트 하나 더', text: '이제 하트가 5개예요. 더 튼튼해졌어요!' } },
-  { key: 'lava', floor: '7층', name: '부글부글 용암 동굴', music: 'lava', kings: 5, need: 3, emoji: '🌋',
-    reward: { title: '두더지 대왕의 방', text: '맨 아래층 문이 열렸어요. 대왕바나나를 되찾으러 가자!' } },
-  { key: 'boss', floor: '맨 아래', name: '두더지 대왕의 방', music: 'boss', kings: 0, need: 0, boss: true, emoji: '👑' },
+  { key: 'forest', floor: '7단계', name: '오싹오싹 숲', music: 'forest', medals: 6, need: 6, skyRows: 17, horizonRow: 17, emoji: '🌲', mission: 'medals',
+    reward: { title: '오래가는 슈퍼', text: '슈퍼 뭉치 시간이 14초에서 20초로 길어졌어요!' } },
+  { key: 'echo', floor: '8단계', name: '노래하는 동굴', music: 'echo', medals: 6, need: 4, emoji: '🎵', mission: 'song',
+    reward: { title: '하트 또 하나', text: '이제 하트가 6개예요. 아주 튼튼해요!' } },
+  { key: 'spider', floor: '9단계', name: '거미줄 동굴', music: 'spider', medals: 6, need: 4, emoji: '🕷️', mission: 'web',
+    reward: { title: '티라노 대왕의 성', text: '마지막 문이 열렸어요. 대왕 금메달을 되찾으러 가자!' } },
+  { key: 'trex', floor: '10단계', name: '티라노 대왕의 성', music: 'trex', medals: 0, need: 0, boss: true, emoji: '🦖' },
 ];
-const TOTAL_KINGS = STAGES.reduce((a, s) => a + s.kings, 0);
+const TOTAL_MEDALS = STAGES.reduce((a, s) => a + s.medals, 0);
 const quizLevel = (i) => (i <= 1 ? 1 : i <= 4 ? 2 : 3);
 
 const COSTUMES = [
   { name: '노란 안전모', test: () => true, hint: '' },
   { name: '빨간 모자', test: (d) => d.bananasTotal >= 150, hint: '바나나 150개 모으면' },
-  { name: '공룡 모자', test: (d) => !!d.cleared.dino, hint: '공룡 화석 동굴을 깨면' },
-  { name: '요리사 모자', test: (d) => !!d.cleared.candy, hint: '달콤 사탕 동굴을 깨면' },
+  { name: '공룡 모자', test: (d) => !!d.cleared.land, hint: '3단계 바나나 마을을 깨면' },
+  { name: '요리사 모자', test: (d) => !!d.cleared.dark, hint: '6단계 곰 동굴을 깨면' },
   { name: '해적 모자', test: (d) => d.bananasTotal >= 600, hint: '바나나 600개 모으면' },
   { name: '우주 헬멧', test: (d) => d.bananasTotal >= 1200, hint: '바나나 1200개 모으면' },
   { name: '생일 고깔모자', test: () => (typeof stickerCount === 'function' ? stickerCount() : 0) >= 12, hint: '스티커 12개 모으면' },
-  { name: '황금 왕관', test: () => totalKings() >= TOTAL_KINGS, hint: `왕바나나 ${TOTAL_KINGS}개를 모두 모으면` },
+  { name: '황금 왕관', test: () => totalMedals() >= TOTAL_MEDALS, hint: `금메달 ${TOTAL_MEDALS}개를 모두 모으면` },
 ];
 
 const STORY = [
-  { scene: 'village', text: '여기는 바나나 정글. 고릴라 뭉치와 {name_은} 단짝 친구예요. 마을의 보물은 반짝반짝 대왕바나나!' },
-  { scene: 'theft', text: '그런데 욕심쟁이 두더지 대왕이 대왕바나나와 바나나를 몽땅 훔쳐서 땅속 깊이 숨어 버렸어요!' },
-  { scene: 'go', text: '{call}, 뭉치랑 같이 땅을 쾅쾅 부수며 내려가자! 층마다 왕바나나 3개를 찾으면 아래층 문이 열려!' },
+  { scene: 'village', text: '여기는 바나나 마을. 오늘은 신나는 탐험 대회 날! 1등 보물은 반짝반짝 대왕 금메달이에요. 고릴라 뭉치와 {name_은} 단짝 친구예요.' },
+  { scene: 'theft', text: '그런데 쿵쿵쿵! 욕심쟁이 티라노 대왕이 나타나 대왕 금메달과 금메달을 몽땅 가져가 버렸어요!' },
+  { scene: 'go', text: '{call}, 뭉치랑 같이 열 단계 모험을 떠나자! 단계마다 미션을 해내고 금메달을 찾으면 다음 문이 열려!' },
 ];
 
 // ===================== 저장 =====================
@@ -78,33 +82,36 @@ const Save = {
   data: null,
   defaults() {
     return {
-      version: 2, name: '진우', friend: '서우', cleared: {}, kings: {}, bananasTotal: 0, costume: 0, sfx: true, music: true, voice: true,
+      version: 3, name: '진우', friend: '서우', cleared: {}, medals: {}, missions: {}, mazes: {}, bananasTotal: 0, costume: 0, sfx: true, music: true, voice: true,
       touch: 'auto', storySeen: false, endingSeen: false,
-      stats: { enemies: 0, blocks: 0, supers: 0, quizRocks: 0, specials: 0, numPuz: 0 },
+      stats: { enemies: 0, blocks: 0, supers: 0, quizRocks: 0, specials: 0, numPuz: 0, missions: 0 },
       mini: { add: 0, sub: 0, word: 0, sentence: 0, order: 0, diff: 0, maze: 0, memory: 0 }, miniLevel: 1, stickers: {}, seenStickers: {},
     };
   },
   fix() {
     const d = this.data, def = this.defaults();
-    if (d.gems && typeof d.gems === 'object') {
-      for (const k in d.gems) if (!d.kings[k] && Array.isArray(d.gems[k])) d.kings[k] = d.gems[k].slice(0, 5);
-      delete d.gems;
+    if (!(d.version >= 3)) {
+      // 10단계 모험으로 바뀌었어요: 단계 기록만 새로 시작하고, 바나나·스티커·놀이 기록은 그대로 둬요
+      if (d.version) d.upgraded = true;
+      d.cleared = {}; d.medals = {}; d.missions = {}; d.storySeen = false; d.endingSeen = false;
     }
+    delete d.kings; delete d.gems;
+    for (const k of ['cleared', 'medals', 'missions', 'mazes', 'stickers', 'seenStickers']) if (typeof d[k] !== 'object' || !d[k] || Array.isArray(d[k])) d[k] = {};
     for (const s of STAGES) {
-      const g = d.kings[s.key];
-      if (!Array.isArray(g) || g.length !== s.kings) d.kings[s.key] = new Array(s.kings).fill(false).map((v, i) => !!(Array.isArray(g) && g[i]));
+      if (!s.medals) continue;
+      const g = d.medals[s.key];
+      if (!Array.isArray(g) || g.length !== s.medals) d.medals[s.key] = new Array(s.medals).fill(false).map((v, i) => !!(Array.isArray(g) && g[i]));
     }
-    for (const k of ['cleared', 'stickers', 'seenStickers']) if (typeof d[k] !== 'object' || !d[k]) d[k] = {};
     d.stats = Object.assign({}, def.stats, d.stats || {});
     d.mini = Object.assign({}, def.mini, d.mini || {});
-    if (!(d.costume >= 0 && d.costume < COSTUMES.length)) d.costume = 0;
-    d.version = 2;
+    if (!(d.costume >= 0 && d.costume < COSTUMES.length) || !COSTUMES[d.costume].test(d)) d.costume = 0;
+    d.version = 3;
   },
   load() {
     this.data = this.defaults();
     try {
       const raw = localStorage.getItem(SAVE_KEY);
-      if (raw) { const d = JSON.parse(raw); if (d && typeof d === 'object') Object.assign(this.data, d); }
+      if (raw) { const d = JSON.parse(raw); if (d && typeof d === 'object') { this.data = Object.assign(this.defaults(), d); if (!d.version) this.data.version = 1; } }
     } catch (e) { /* 저장 공간을 못 쓰면 이번만 기억해요 */ }
     this.fix();
   },
@@ -115,15 +122,20 @@ const Save = {
   },
 };
 
-const hasGrab = () => !!Save.data.cleared.jungle;
-const hasDouble = () => !!Save.data.cleared.mushroom;
-const hasSuper = () => !!Save.data.cleared.sand;
-const hasMagnet = () => !!Save.data.cleared.dino;
-const hasBigFist = () => !!Save.data.cleared.ice;
-const maxHearts = () => (Save.data.cleared.candy ? 5 : 4);
-const kingCount = (key) => (Save.data.kings[key] || []).filter(Boolean).length;
-const totalKings = () => STAGES.reduce((a, s) => a + (s.kings ? kingCount(s.key) : 0), 0);
-const kingSaved = (id) => !!(Save.data.kings[stage.key] || [])[id - 1];
+// 단계를 깨면 생기는 힘
+const POWER_STAGE = { grab: 'desert', double: 'sea', super: 'land', magnet: 'ice', bigFist: 'volcano', heart5: 'dark', longSuper: 'forest', heart6: 'echo' };
+const powerOn = (k) => !!Save.data.cleared[POWER_STAGE[k]];
+const hasGrab = () => powerOn('grab');
+const hasDouble = () => powerOn('double');
+const hasSuper = () => powerOn('super');
+const hasMagnet = () => powerOn('magnet');
+const hasBigFist = () => powerOn('bigFist');
+const maxHearts = () => 4 + (powerOn('heart5') ? 1 : 0) + (powerOn('heart6') ? 1 : 0);
+const superTime = () => (powerOn('longSuper') ? 20 : SUPER_TIME);
+const medalCount = (key) => (Save.data.medals[key] || []).filter(Boolean).length;
+const totalMedals = () => STAGES.reduce((a, s) => a + (s.medals ? medalCount(s.key) : 0), 0);
+const medalSaved = (id) => !!(Save.data.medals[stage.key] || [])[id - 1];
+const missionOk = () => !stage.mission || (typeof Mission !== 'undefined' && Mission.done());
 const stageUnlocked = (i) => i === 0 || !!Save.data.cleared[STAGES[i - 1].key] || !!Save.data.cleared[STAGES[i].key];
 const costumeUnlocked = (i) => !!COSTUMES[i] && COSTUMES[i].test(Save.data);
 
@@ -202,7 +214,7 @@ class Level {
         if (tile === undefined) {
           this.spawns.push({ ch, tx: x + 1, ty: y + 1, key: x + ',' + y });
           if (ch === 'q') tile = TILE.QUIZ;
-          else tile = ch >= '1' && ch <= '5' ? (GEM_INHERIT[row[x - 1]] || 0) : 0;
+          else tile = ch >= '1' && ch <= '6' ? (GEM_INHERIT[row[x - 1]] || 0) : 0;
         }
         const i = (y + 1) * this.w + x + 1;
         this.t[i] = tile; this.hp[i] = TDEF[tile].hp || 0;
@@ -290,7 +302,7 @@ function resize() {
 }
 function getAtlas() {
   const P = Math.ceil(T * view.s);
-  const tk = stage.boss ? 'boss' : stage.key;
+  const tk = THEMES[stage.key] ? stage.key : 'jungle';
   const key = tk + P;
   if (!atlas || atlas.key !== key) { atlas = buildAtlas(tk, P); atlas.key = key; }
   return atlas;
@@ -513,6 +525,7 @@ function breakTile(tx, ty, src) {
   if (d.kind === 'crystal') sparkle(cx, cy, 8, theme.crystal[1]);
   breakCount++;
   Save.data.stats.blocks++;
+  Mission.noise(cx, cy, 0.18);
   if (player && player.superT > 0) { player.combo++; G.comboPulse = 0.18; if (player.combo % 10 === 0) sfx('combo'); }
   if (src !== 'boom' && (d.kind === 'hard' || breakCount % 5 === 0)) popText(cx, cy - 6, pick(['쾅!', '퍽!', '콰직!', '와장창!']), '#ffe066', d.kind === 'hard' ? 22 : 17);
   if (tile === TILE.GLASS) {
@@ -522,7 +535,7 @@ function breakTile(tx, ty, src) {
   for (const it of items) {
     if (it.embedded && it.tx === tx && it.ty === ty) {
       it.embedded = false; sparkle(it.x, it.y, 14, '#fff2a0'); sfx('pop');
-      if (it.type === 'king' && !it.ghost) popText(it.x, it.y - 24, '왕바나나다!', '#ffe066', 20);
+      if (it.type === 'medal' && !it.ghost) popText(it.x, it.y - 24, '금메달이다!', '#ffe066', 20);
     }
   }
 }
@@ -551,7 +564,8 @@ function explode(x, y) {
   }
   const rad = R * T + 12;
   for (const e of enemies) if (!e.dead && Math.hypot(e.x + e.w / 2 - x, e.y + e.h / 2 - y) < rad) hurtEnemy(e, 3, Math.sign(e.x + e.w / 2 - x) || 1);
-  if (boss && boss.state !== 'under' && boss.state !== 'defeated' && Math.hypot(boss.x + boss.w / 2 - x, boss.y + boss.h / 2 - y) < rad + 30) bossHurt(1);
+  if (boss && boss.state !== 'defeated' && Math.hypot(boss.x + boss.w / 2 - x, boss.y + boss.h / 2 - y) < rad + 40) bossHurt(1);
+  Mission.noise(x, y, 9);
   const p = player;
   if (Math.hypot(p.cx - x, p.cy - y) < rad + 10 && p.state !== 'dead') {
     p.vx = (Math.sign(p.cx - x) || 1) * 300; p.vy = Math.min(p.vy, -380);
@@ -583,7 +597,7 @@ function updateItems(dt) {
     if (it.embedded) {
       if (!L.solid(it.tx, it.ty)) it.embedded = false;
       else {
-        if (it.type === 'king' && !it.ghost && Math.random() < dt * 1.4 && Math.abs(it.x - p.cx) < 9 * T && Math.abs(it.y - p.cy) < 7 * T) {
+        if (it.type === 'medal' && !it.ghost && Math.random() < dt * 1.4 && Math.abs(it.x - p.cx) < 9 * T && Math.abs(it.y - p.cy) < 7 * T) {
           addPart({ k: 'spark', x: it.x + rand(-12, 12), y: it.y + rand(-12, 12), vx: 0, vy: -20, life: 0.6, max: 0.6, size: 3.5, color: '#fff2a0' });
         }
         continue;
@@ -600,15 +614,15 @@ function updateItems(dt) {
       const sp = 600 * dt;
       it.x += (dx / dist) * Math.min(dist, sp); it.y += (dy / dist) * Math.min(dist, sp);
     } else if (it.phys) itemPhysics(it, dt);
-    if (it.type === 'king') {
+    if (it.type === 'medal') {
       it.wob = Math.max(0, (it.wob || 0) - dt); it.hitCd = (it.hitCd || 0) - dt; it.tipT = (it.tipT || 0) - dt;
-      if (alive && it.hitCd <= 0 && overlap(p, kingBox(it))) {
-        // 슈퍼 뭉치는 닿기만 해도 쾅! 위에서 밟거나 아래에서 머리로 박아도 한 번 친 거예요
-        if (p.superT > 0 || p.state === 'pound') hitKing(it, 3);
-        else if (p.vy > 100 && p.y + p.h < it.y + 8) { if (hitKing(it, 1)) { p.vy = -440; p.onGround = false; } }
-        else if (p.vy < -100 && p.y > it.y - 4) { if (hitKing(it, 1)) p.vy = 80; }
+      if (alive && it.hitCd <= 0 && overlap(p, medalBox(it))) {
+        // 슈퍼 뭉치는 닿기만 해도 쨍그랑! 위에서 밟거나 아래에서 머리로 박아도 한 번 친 거예요
+        if (p.superT > 0 || p.state === 'pound') hitMedal(it, 3);
+        else if (p.vy > 100 && p.y + p.h < it.y + 8) { if (hitMedal(it, 1)) { p.vy = -440; p.onGround = false; } }
+        else if (p.vy < -100 && p.y > it.y - 4) { if (hitMedal(it, 1)) p.vy = 80; }
       }
-      if (!it.dead && alive && dist < 40 && it.tipT <= 0) kingTip(it);
+      if (!it.dead && alive && dist < 44 && it.tipT <= 0) medalTip(it);
       continue;
     }
     if (alive && it.delay <= 0 && it.type !== 'rock' && dist < (it.type === 'great' ? 40 : 27)) collect(it);
@@ -616,7 +630,7 @@ function updateItems(dt) {
   if (items.some((i) => i.dead)) items = items.filter((i) => !i.dead);
 }
 function itemPhysics(it, dt) {
-  const r = it.type === 'rock' ? 12 : it.type === 'great' ? 26 : it.type === 'king' ? 18 : 10;
+  const r = it.type === 'rock' ? 12 : it.type === 'great' ? 26 : it.type === 'medal' ? 20 : it.type === 'kit' ? 12 : 10;
   it.vy = Math.min(it.vy + 1300 * dt, 700);
   const nx = it.x + it.vx * dt;
   if (L.solid(Math.floor((nx + Math.sign(it.vx) * r) / T), Math.floor(it.y / T))) it.vx *= -0.45;
@@ -628,7 +642,7 @@ function itemPhysics(it, dt) {
     if (d.solid || d.oneway) {
       ny = ty * T - r; it.vy = -it.vy * 0.35; it.vx *= 0.7;
       if (Math.abs(it.vy) < 60) { it.vy = 0; if (Math.abs(it.vx) < 15) it.vx = 0; }
-    } else if (d.hazard === 'lava' && it.type !== 'king' && it.type !== 'great') { it.dead = true; return; }
+    } else if (d.hazard === 'lava' && it.type !== 'medal' && it.type !== 'great' && it.type !== 'kit') { it.dead = true; return; }
   } else if (it.vy < 0 && L.solid(Math.floor(it.x / T), Math.floor((ny - r) / T))) { it.vy = 0; ny = it.y; }
   it.y = ny;
   if (L.solid(Math.floor(it.x / T), Math.floor(it.y / T))) it.y -= 4;
@@ -661,54 +675,55 @@ function collect(it) {
       if (player.hearts < maxHearts()) { player.hearts++; Sound.sfx('heart'); popText(it.x, it.y - 10, '하트!', '#ff7b9c'); }
       else { addBananas(3); Sound.sfx('bunch'); popText(it.x, it.y - 10, '+3', '#ffe066'); }
       break;
-    case 'king': collectKing(it); break;
+    case 'medal': collectMedal(it); break;
+    case 'kit': Mission.collectKit(it); break;
     case 'great': collectGreat(it); break;
     default: break;
   }
 }
-// ===================== 왕바나나 깨기 =====================
-// 왕바나나는 펀치로 세 번 쾅쾅! (왕주먹은 두 번, 슈퍼 뭉치와 쿵 내려찍기는 한 번) 깨지면 바나나가 와르르 쏟아져요.
-function kingNeed(it) { return it.ghost ? 1 : 3; }
-function kingTip(it) {
+// ===================== 금메달 깨기 =====================
+// 금메달은 유리 방울 속에 있어요. 펀치로 세 번 쾅쾅! (왕주먹은 두 번, 슈퍼 뭉치와 쿵 내려찍기는 한 번) 깨지면 바나나가 와르르!
+function medalNeed(it) { return it.ghost ? 1 : 3; }
+function medalTip(it) {
   it.tipT = 6;
-  const left = kingNeed(it) - (it.hits || 0);
-  bubbleAt(it.x, it.y - 40, fill(left >= 3 ? '{punch}로 쾅쾅쾅! 세 번 치면 와르르!' : `{punch}로 ${left}번 더 쾅!`), 2.4);
-  if (!G.kingTold) { G.kingTold = true; speak('왕바나나를 펀치로 세 번 쾅쾅 쳐 봐!'); }
+  const left = medalNeed(it) - (it.hits || 0);
+  bubbleAt(it.x, it.y - 40, fill(left >= 3 ? '{punch}로 쾅쾅쾅! 세 번 치면 유리 방울이 와장창!' : `{punch}로 ${left}번 더 쾅!`), 2.4);
+  if (!G.medalTold) { G.medalTold = true; speak('금메달 유리 방울을 펀치로 세 번 쾅쾅 쳐 봐!'); }
 }
-function kingBox(it) { return { x: it.x - 18, y: it.y - 22, w: 36, h: 42 }; }
-function hitKing(it, power) {
-  if (it.dead || it.embedded || it.type !== 'king' || (it.hitCd || 0) > 0) return false;
+function medalBox(it) { return { x: it.x - 20, y: it.y - 22, w: 40, h: 44 }; }
+function hitMedal(it, power) {
+  if (it.dead || it.embedded || it.type !== 'medal' || (it.hitCd || 0) > 0) return false;
   it.hitCd = 0.16; it.wob = 0.45;
   it.hits = (it.hits || 0) + power;
-  const need = kingNeed(it);
-  if (it.hits >= need) { burstKing(it); return true; }
+  const need = medalNeed(it);
+  if (it.hits >= need) { burstMedal(it); return true; }
   const left = need - it.hits;
-  Sound.sfx('hit'); Sound.sfx('banana'); shake(3); G.hitstop = Math.max(G.hitstop, 0.04);
-  sparkle(it.x, it.y, 12, '#fff2a0'); ring(it.x, it.y, 38, '#ffe066', 0.3);
-  debris(it.x, it.y, ['#ffd93b', '#fff3a0', '#c58a12'], 4, 0.6);
+  Sound.sfx('hit'); Sound.sfx('breakGlass'); shake(3); G.hitstop = Math.max(G.hitstop, 0.04);
+  sparkle(it.x, it.y, 12, '#e8f8ff'); ring(it.x, it.y, 38, '#bfefff', 0.3);
+  debris(it.x, it.y, ['#d9f6ff', '#ffffff', '#9fd8f0'], 4, 0.6);
   popText(it.x, it.y - 34, left === 1 ? '한 번 더!' : `${left}번 더!`, '#ffe066', 19);
   for (let k = 0; k < 2; k++) spawnItem('banana', it.x, it.y, true);
   return true;
 }
-function burstKing(it) {
+function burstMedal(it) {
   const x = it.x, y = it.y;
-  Sound.sfx('breakCrystal'); shake(it.ghost ? 4 : 9); G.hitstop = Math.max(G.hitstop, it.ghost ? 0.03 : 0.08);
+  Sound.sfx('breakGlass'); Sound.sfx('breakCrystal'); shake(it.ghost ? 4 : 9); G.hitstop = Math.max(G.hitstop, it.ghost ? 0.03 : 0.08);
   ring(x, y, it.ghost ? 60 : 120, '#ffe066', 0.55); ring(x, y, it.ghost ? 30 : 70, '#ffffff', 0.35);
   sparkle(x, y, it.ghost ? 12 : 30, '#fff2a0');
-  debris(x, y, ['#ffd93b', '#fff3a0', '#c58a12', '#ffcc33'], it.ghost ? 6 : 14, 1.2);
+  debris(x, y, ['#d9f6ff', '#ffffff', '#ffd23f', '#9fd8f0'], it.ghost ? 6 : 14, 1.2);
   if (!it.ghost) {
-    popText(x, y - 40, pick(['왕바나나 쾅!', '와르르!', '깨졌다!']), '#ffe066', 26);
+    popText(x, y - 40, pick(['와장창!', '금메달 반짝!', '깨졌다!']), '#ffe066', 26);
     for (let k = 0; k < 14; k++) spawnItem('banana', x, y, true, { vx: rand(-220, 220), vy: rand(-520, -240) });
     spawnItem('bunch', x, y, true);
   }
   collect(it);
 }
 
-function collectKing(it) {
+function collectMedal(it) {
   if (it.ghost) { addBananas(5); Sound.sfx('bunch'); popText(it.x, it.y - 12, '+5', '#ffe066'); return; }
-  Save.data.kings[stage.key][it.id - 1] = true;
+  Save.data.medals[stage.key][it.id - 1] = true;
   Save.save();
-  const n = kingCount(stage.key);
+  const n = medalCount(stage.key);
   const p = player;
   if (p.state === 'normal' || p.state === 'climb' || p.state === 'ladder') { p.state = 'celebrate'; p.stateT = 1.5; p.vx = 0; p.vy = Math.min(p.vy, 0); }
   p.invuln = Math.max(p.invuln, 2);
@@ -716,14 +731,20 @@ function collectKing(it) {
   Sound.sfx('gem'); sparkle(it.x, it.y, 26, '#fff2a0'); ring(it.x, it.y, 90, '#ffe066', 0.6);
   if (!REDUCED) G.flash = Math.max(G.flash, 0.3);
   G.hintT = 0;
-  const all = n >= stage.kings;
-  pushBanner(`${nameI()} 왕바나나를 찾았다!`, all ? `${stage.name}의 왕바나나를 모두 찾았어요!` : `${n} / ${stage.kings}개`, '#ffe066');
+  const all = n >= stage.medals;
+  pushBanner(`${nameI()} 금메달을 찾았다!`, all ? `${stage.name}의 금메달을 모두 찾았어요!` : `${n} / ${stage.medals}개`, '#ffe066');
   if (n === stage.need && !G.firstOpen) {
     G.firstOpen = true;
-    pushBanner('문이 열렸어요!', `${callName()}, 짝짝으로 문 위치를 알 수 있어요.`, '#ffe066');
-    say(`왕바나나 세 개를 다 모았어! ${callName()}, 이제 문으로 가자!`);
-    G.compassT = 9;
-  } else say(all ? `${callName()}, 왕바나나를 모두 찾았어! 최고야!` : `왕바나나를 찾았어! 지금 ${n}개야.`);
+    if (missionOk()) {
+      pushBanner('문이 열렸어요!', `${callName()}, 짝짝으로 문 위치를 알 수 있어요.`, '#ffe066');
+      say(`금메달 ${stage.need}개를 다 모았어! ${callName()}, 이제 문으로 가자!`);
+      G.compassT = 9;
+    } else {
+      pushBanner(`금메달 ${stage.need}개 모으기 성공!`, `이제 ${Mission.name()} 미션을 해내면 문이 열려요!`, '#ffe066');
+      say(`금메달 ${stage.need}개를 다 모았어! 이제 ${Mission.name()} 미션을 해내자!`);
+    }
+  } else say(all ? `${callName()}, 금메달을 모두 찾았어! 최고야!` : `금메달을 찾았어! 지금 ${n}개야.`);
+  Mission.onMedal(n);
   if (typeof checkStickers === 'function') checkStickers();
 }
 function collectGreat(it) {
@@ -732,8 +753,8 @@ function collectGreat(it) {
   Sound.stopMusic(); Sound.sfx('great');
   sparkle(it.x, it.y, 40, '#fff2a0'); ring(it.x, it.y, 160, '#ffe066', 0.9);
   if (!REDUCED) G.flash = 0.6;
-  pushBanner('대왕바나나를 되찾았다!', `${callName()}, 정말 대단해!`, '#ffe066');
-  say(`대왕바나나를 되찾았다! ${callName()}, 정말 대단해!`);
+  pushBanner('대왕 금메달을 되찾았다!', `${callName()}, 정말 대단해!`, '#ffe066');
+  say(`대왕 금메달을 되찾았다! ${callName()}, 정말 대단해!`);
   G.greatT = 3.4;
   for (let i = 0; i < 40; i++) spawnItem('banana', rand(2 * T, (L.w - 2) * T), T * 1.5, true, { vy: rand(0, 120), vx: rand(-30, 30), delay: 0.2 });
 }
@@ -745,7 +766,7 @@ function makePlayer(x, y) {
     state: 'normal', stateT: 0, climbDir: 1, climbPh: 0, punchCd: 0, punchT: 0, punchDir: 'fwd', punchBuf: 0,
     hold: 0, hearts: maxHearts(), invuln: 0, superT: 0, meter: 0, clapCd: 0, clapT: 0, walkPh: 0,
     poundDepth: 0, poundHang: 0, dropT: 0, mantleT: 0, bounceT: 0, airJumps: 0, rot: 0, alpha: 1, safeX: x, safeY: y, landV: 0,
-    combo: 0, special: false, chestT: 0, trail: [], trailT: 0, great: false,
+    combo: 0, special: false, chestT: 0, trail: [], trailT: 0, great: false, sneak: false, webImmune: 0, webShake: 0,
     get cx() { return this.x + this.w / 2; }, get cy() { return this.y + this.h / 2; },
   };
 }
@@ -754,7 +775,7 @@ function updatePlayer(dt) {
   const p = player, S = Input.state;
   p.invuln = Math.max(0, p.invuln - dt);
   p.punchCd -= dt; p.punchT = Math.max(0, p.punchT - dt); p.clapCd -= dt; p.clapT = Math.max(0, p.clapT - dt);
-  p.dropT -= dt; p.mantleT -= dt; p.punchBuf -= dt; p.bounceT -= dt;
+  p.dropT -= dt; p.mantleT -= dt; p.punchBuf -= dt; p.bounceT -= dt; p.webImmune = Math.max(0, p.webImmune - dt);
   if (p.superT > 0) {
     p.superT -= dt;
     p.trailT -= dt;
@@ -789,6 +810,19 @@ function updatePlayer(dt) {
       p.stateT -= dt; p.vx = 0; p.vy = Math.min(p.vy + GRAV * dt, MAX_FALL); moveBody(p, dt, false);
       if (p.stateT <= 0) { p.state = 'normal'; superShockwave(); }
       return;
+    case 'webbed': {
+      // 거미줄에 칭칭! 버튼을 마구 누르면 더 빨리 빠져나와요
+      const S2 = Input.state;
+      p.stateT -= dt; p.vx = approach(p.vx, 0, 2000 * dt); p.vy = Math.min(p.vy + GRAV * dt, MAX_FALL); moveBody(p, dt, false);
+      p.webShake = Math.max(0, p.webShake - dt);
+      if (S2.jump.pressed || S2.punch.pressed || S2.left.pressed || S2.right.pressed || S2.grab.pressed || S2.up.pressed) { p.stateT -= 0.22; p.webShake = 0.15; sfx('step'); }
+      if (p.stateT <= 0) {
+        p.state = 'normal'; p.webImmune = 1.3;
+        popText(p.cx, p.y - 20, '탈출!', '#ffffff', 19); sparkle(p.cx, p.cy, 12, '#ffffff'); Sound.sfx('pop');
+      }
+      checkHazards(p);
+      return;
+    }
     default: break;
   }
 
@@ -814,7 +848,8 @@ function updatePlayer(dt) {
   } else {
     if (ax) p.facing = ax;
     const ice = p.onGround && theme.slippery && underFeet(p).includes(TILE.MEDIUM);
-    const spd = sup ? 290 : WALK;
+    p.sneak = !sup && p.onGround && S.down.down && ax !== 0 && Mission.sneakOK();
+    const spd = sup ? 290 : p.sneak ? SNEAK : WALK;
     if (ax) p.vx = approach(p.vx, ax * spd, (p.onGround ? (ice ? 700 : 2300) : 1500) * dt);
     else if (p.mantleT <= 0) p.vx = approach(p.vx, 0, (p.onGround ? (ice ? 240 : 2600) : 700) * dt);
     if (p.onGround) { p.coyote = 0.1; p.airJumps = 0; } else p.coyote -= dt;
@@ -855,10 +890,11 @@ function updatePlayer(dt) {
     bounceAnim.set(by * L.w + bx, 0.35);
   } else if (wasPound && p.onGround) poundImpact(p);
   if (p.landV > 560 && p.state === 'normal') { dust(p.cx, p.y + p.h, 4); sfx('stomp'); }
+  if (p.landV > 320) Mission.noise(p.cx, p.y + p.h, p.landV > 560 ? 0.35 : 0.2);
   checkHazards(p);
   if (p.state === 'climb' || p.state === 'ladder') p.climbPh += Math.abs(p.vy) * dt * 0.11;
   if (p.onGround && p.state === 'normal') {
-    p.walkPh += Math.abs(p.vx) * dt * 0.085;
+    p.walkPh += Math.abs(p.vx) * dt * (p.sneak ? 0.13 : 0.085);
     const feet = underFeet(p);
     if (feet.some((t) => TDEF[t].solid) && !hazardIn({ x: p.x - T, y: p.y, w: p.w + 2 * T, h: p.h + 4 })) { p.safeX = p.x; p.safeY = p.y; }
   }
@@ -951,9 +987,11 @@ function doPunch(p, dir) {
     if (!pr.dead && pr.enemy && overlap(r, pr)) { pr.dead = true; sparkle(pr.x + pr.w / 2, pr.y + pr.h / 2, 8, '#ffffff'); popText(pr.x, pr.y, '팡!', '#ffffff'); hitEnemy = true; }
   }
   for (const it of items) {
-    if (it.type === 'king' && !it.dead && !it.embedded && overlap(r, kingBox(it)) && hitKing(it, sup ? 3 : big ? 2 : 1)) hitEnemy = true;
+    if (it.type === 'medal' && !it.dead && !it.embedded && overlap(r, medalBox(it)) && hitMedal(it, sup ? 3 : big ? 2 : 1)) hitEnemy = true;
   }
-  if (boss && boss.state !== 'under' && overlap(r, bossBox())) { punchBoss(sup ? 2 : 1); hitEnemy = true; }
+  if (boss && boss.state !== 'defeated' && overlap(r, bossBox())) { punchBoss(sup ? 2 : 1); hitEnemy = true; }
+  if (Mission.punch(r, dmg, p, dir)) hitEnemy = true;
+  if (broke || hitEnemy || hit) Mission.noise(p.cx, p.cy, 0.12);
   const fx = dir === 'fwd' ? (p.facing > 0 ? r.x + r.w : r.x) : p.cx;
   const fy = dir === 'up' ? r.y : dir === 'down' ? r.y + r.h : p.cy;
   if (broke || hitEnemy) {
@@ -976,8 +1014,10 @@ function poundImpact(p) {
   for (const e of enemies) {
     if (!e.dead && Math.abs(e.x + e.w / 2 - p.cx) < 64 && Math.abs(e.y + e.h - (p.y + p.h)) < 40) hurtEnemy(e, 2, Math.sign(e.x - p.x) || 1);
   }
-  if (boss && boss.state !== 'under' && Math.abs(boss.x + boss.w / 2 - p.cx) < boss.w / 2 + 30 && Math.abs(boss.y + boss.h - (p.y + p.h)) < 40) punchBoss(1);
-  for (const it of items) if (it.type === 'king' && !it.dead && !it.embedded && Math.abs(it.x - p.cx) < 52 && Math.abs(it.y - (p.y + p.h)) < 50) hitKing(it, 3);
+  if (boss && boss.state !== 'defeated' && Math.abs(boss.x + boss.w / 2 - p.cx) < boss.w / 2 + 30 && Math.abs(boss.y + boss.h - (p.y + p.h)) < 40) punchBoss(1);
+  for (const it of items) if (it.type === 'medal' && !it.dead && !it.embedded && Math.abs(it.x - p.cx) < 52 && Math.abs(it.y - (p.y + p.h)) < 50) hitMedal(it, 3);
+  Mission.punch({ x: p.cx - 40, y: p.y + p.h - 36, w: 80, h: 44 }, 2, p, 'pound');
+  Mission.noise(p.cx, p.y + p.h, 0.3);
   dust(p.cx - 14, p.y + p.h, 3); dust(p.cx + 14, p.y + p.h, 3);
   ring(p.cx, p.y + p.h, 60, '#ffffff', 0.35);
   sfx('pound'); shake(sup ? 8 : 6);
@@ -1034,7 +1074,7 @@ function doClap(p) {
   ring(p.cx, p.cy, 14 * T, 'rgba(255,240,180,0.9)', 0.9);
   ring(p.cx, p.cy, 9 * T, 'rgba(255,220,120,0.8)', 0.7);
   G.revealT = 6; G.compassT = 7; G.hintT = 0;
-  if (!G.clapUsed) { G.clapUsed = true; if (stage.kings) say('왕바나나가 있는 쪽으로 화살표가 생겼어!'); }
+  if (!G.clapUsed) { G.clapUsed = true; if (stage.medals) say('금메달이 있는 쪽으로 화살표가 생겼어!'); }
 }
 
 // ----- 슈퍼 뭉치 -----
@@ -1067,7 +1107,7 @@ function updateTransform(dt) {
   updateParts(dt);
   if (tr.t >= tr.dur) {
     G.transform = null;
-    p.superT = SUPER_TIME; p.special = true; p.combo = 0; p.invuln = 0;
+    p.superT = superTime(); p.special = true; p.combo = 0; p.invuln = 0;
     Sound.sfx('super'); Sound.playMusic('super');
     sparkle(p.cx, p.cy, 34, '#ffe066'); ring(p.cx, p.cy, 140, '#ffe066', 0.6);
     shake(8); if (!REDUCED) G.flash = 0.55;
@@ -1086,7 +1126,8 @@ function superShockwave() {
     }
   }
   for (const e of enemies) if (!e.dead && Math.abs(e.x - p.x) < view.w * 0.6 && Math.abs(e.y - p.y) < view.h * 0.6) killEnemy(e, Math.sign(e.x - p.x) || 1);
-  if (boss && boss.state !== 'under' && boss.state !== 'defeated') { boss.inv = 0; bossHurt(2); }
+  if (boss && boss.state !== 'defeated') { boss.inv = 0; bossHurt(2); }
+  Mission.shockwave(p.cx, p.cy);
   for (let i = 0; i < 10; i++) spawnItem('banana', p.cx, p.cy - 10, true);
   addPart({ k: 'ring', x: p.cx, y: p.cy, vx: 0, vy: 0, life: 0.6, max: 0.6, size: R * T * 1.4, color: '#ffe066' });
   addPart({ k: 'ring', x: p.cx, y: p.cy, vx: 0, vy: 0, life: 0.8, max: 0.8, size: R * T * 2, color: '#ffffff' });
@@ -1133,6 +1174,7 @@ function hurtPlayer(dir, lava) {
   if (p.hold) dropHeld(p);
   if (p.hearts <= 0) { die(); return true; }
   if (!lava) { p.state = 'hurt'; p.stateT = 0.35; p.vx = (dir || -p.facing) * 230; p.vy = -330; }
+  Mission.onHurt();
   if (p.hearts === 1 && !G.lowTold) { G.lowTold = true; say('하트가 하나 남았어! 나무 상자를 부수면 하트가 나와.'); }
   return false;
 }
@@ -1147,6 +1189,7 @@ function respawn() {
   p.x = checkpoint.x; p.y = checkpoint.y; p.vx = 0; p.vy = 0; p.rot = 0;
   p.hearts = maxHearts(); p.invuln = 2.2; p.state = 'normal'; p.hold = 0;
   G.fade = 1; G.fadeDir = -1;
+  Mission.respawn();
   updateCamera(0, true);
   pushBanner('다시 힘내자!', `${playerName()} 파이팅! 하트가 가득 찼어요`, '#ffffff');
 }
@@ -1303,12 +1346,14 @@ function updateProjectiles(dt) {
       forTiles(pr, (tx, ty) => { if (L.solid(tx, ty)) hits.push([tx, ty]); });
       if (hits.length) { for (const [tx, ty] of hits) damageTile(tx, ty, 3, 'throw'); shatter(pr); continue; }
       for (const e of enemies) if (!e.dead && overlap(pr, e)) { hurtEnemy(e, 2, Math.sign(pr.vx) || 1); shatter(pr); break; }
-      if (!pr.dead) for (const it of items) if (it.type === 'king' && !it.dead && !it.embedded && overlap(pr, kingBox(it))) { hitKing(it, 2); shatter(pr); break; }
-      if (!pr.dead && boss && boss.state !== 'under' && boss.state !== 'defeated' && overlap(pr, bossBox())) { bossHurt(1); shatter(pr); }
+      if (!pr.dead) for (const it of items) if (it.type === 'medal' && !it.dead && !it.embedded && overlap(pr, medalBox(it))) { hitMedal(it, 2); shatter(pr); break; }
+      if (!pr.dead && boss && boss.state !== 'defeated' && overlap(pr, bossBox())) { bossHurt(1); shatter(pr); }
+      if (!pr.dead && Mission.punch(pr, 2, player, 'throw')) shatter(pr);
       if (!pr.dead && (pr.t > 3 || hazardIn(pr) === 'lava')) shatter(pr);
     } else {
-      if (rectSolid(pr.x, pr.y, pr.w, pr.h)) {
+      if (rectSolid(pr.x, pr.y, pr.w, pr.h) || (pr.kind === 'rock' && pr.vy > 0 && onewayUnder(pr, dt))) {
         if (pr.kind === 'rock') landRock(pr);
+        else if (pr.kind === 'wave') { dust(pr.x + pr.w / 2, pr.y + pr.h, 3); }
         else { sparkle(pr.x + 7, pr.y + 7, 6, '#ffffff'); sfx('hit'); }
         pr.dead = true; continue;
       }
@@ -1321,6 +1366,12 @@ function updateProjectiles(dt) {
     }
   }
   if (projectiles.some((q) => q.dead)) projectiles = projectiles.filter((q) => !q.dead);
+}
+function onewayUnder(pr, dt) {
+  const ty = Math.floor((pr.y + pr.h) / T), prevBottom = pr.y + pr.h - pr.vy * dt;
+  if (prevBottom > ty * T + 0.5) return false;
+  for (let tx = Math.floor((pr.x + 2) / T); tx <= Math.floor((pr.x + pr.w - 2) / T); tx++) if (TDEF[L.get(tx, ty)].oneway) { pr.y = ty * T - pr.h; return true; }
+  return false;
 }
 function shatter(pr) {
   pr.dead = true;
@@ -1344,96 +1395,138 @@ function landRock(pr) {
   if (!G.rockTold && hasGrab()) { G.rockTold = true; bubbleAt(x, y - 30, fill('바위를 {grab} 눌러 들고 던져 봐!'), 4); speak('바위를 {grab} 눌러 들고 던져 봐!'); }
 }
 
-// ===================== 보스: 두더지 대왕 =====================
+// ===================== 보스: 티라노 대왕 =====================
+// 강하고 튼튼해요 (하트 15칸). 벽에 쿵 부딪혀 어지러울 때, 쿵쿵 점프하고 헉헉댈 때만 펀치가 들어가요.
+// 던진 바위나 블록은 언제든 1칸! 화가 날수록 꼬리 휘두르기와 랩터 부르기가 더해져요.
+const TREX_SEQ = [
+  ['charge', 'stomp', 'charge', 'roar'],
+  ['charge', 'stomp', 'roar', 'charge', 'tail'],
+  ['charge', 'stomp2', 'roar', 'charge', 'tail', 'summon'],
+];
 function spawnBoss(tx, ty) {
-  boss = { x: tx * T, y: ty * T, w: 72, h: 60, vx: 0, vy: 0, facing: -1, hp: 8, maxHp: 8, state: 'intro', t: 0,
-    onGround: false, flash: 0, inv: 0, drill: 0, sink: 0, moundX: 0, cycle: 0, rocks: 0, landed: false, angry: false,
-    hitWall: 0, dropT: 0, exploded: 0, openHits: 0, dropped: false };
+  boss = { x: tx * T - 48, y: ty * T - 60, w: 96, h: 86, vx: 0, vy: 0, facing: -1, hp: 15, maxHp: 15, state: 'intro', t: 0,
+    onGround: false, flash: 0, inv: 0, cycle: 0, rocks: 0, landed: false, angry: false, hitWall: 0, dropT: 99,
+    exploded: 0, openHits: 0, dropped: false, stomps: 0, tail: 0, walk: 0, tailCd: 2, summoned: false };
 }
-function bossBox() { const b = boss; return { x: b.x + 6, y: b.y + b.sink * b.h, w: b.w - 12, h: Math.max(4, b.h * (1 - b.sink)) }; }
+function bossBox() { const b = boss; return { x: b.x + 10, y: b.y + 6, w: b.w - 20, h: b.h - 6 }; }
 function setBoss(s) { boss.state = s; boss.t = 0; boss.rocks = 0; if (s === 'stunned' || s === 'tired') boss.openHits = 0; }
 const bossOpen = () => boss && (boss.state === 'stunned' || boss.state === 'tired');
+const bossPhase = () => (boss.hp > 10 ? 0 : boss.hp > 5 ? 1 : 2);
 
 function updateBoss(dt) {
   const b = boss, p = player;
-  b.t += dt; b.flash -= dt; b.inv -= dt;
-  b.drill += dt * (b.state === 'prep' || b.state === 'charge' || b.state === 'burrow' ? 32 : 6);
-  const ph2 = b.hp <= b.maxHp / 2;
-  const face = () => { b.facing = p.cx < b.x + b.w / 2 ? -1 : 1; };
+  b.t += dt; b.flash -= dt; b.inv -= dt; b.tailCd -= dt; b.dropT = 99;
+  const ph = bossPhase();
+  const bcx = b.x + b.w / 2;
+  const face = () => { b.facing = p.cx < bcx ? -1 : 1; };
   const fall = () => { b.vy = Math.min(b.vy + GRAV * dt, MAX_FALL); moveBody(b, dt, false); };
+  const near = Math.abs(p.cx - bcx) < b.w / 2 + 80 && Math.abs(p.y + p.h - (b.y + b.h)) < 60;
   switch (b.state) {
     case 'intro':
       fall();
       if (b.onGround && !b.landed) {
-        b.landed = true; b.t = 0; shake(12); Sound.sfx('crash'); Sound.sfx('bossRoar');
-        pushBanner('두더지 대왕이 나타났다!', '벽에 쿵 부딪혀 어지러울 때 펀치!', '#ff9fd2');
-        say(`${callName()}, 두더지 대왕이 나타났다! 대왕이 벽에 쿵 부딪혀서 어지러울 때 펀치해!`);
+        b.landed = true; b.t = 0; shake(15); Sound.sfx('crash'); Sound.sfx('bossRoar');
+        for (let i = 0; i < 8; i++) dust(bcx + rand(-50, 50), b.y + b.h, 1);
+        pushBanner('티라노 대왕이 나타났다!', '벽에 쿵 부딪혀 어지러울 때 펀치!', '#ff9fd2');
+        say(`${callName()}, 티라노 대왕이 나타났다! 대왕이 벽에 쿵 부딪혀서 어지러울 때 펀치해!`);
       }
-      if (b.landed && b.t > 2.8) setBoss('idle');
+      if (b.landed && b.t > 3) setBoss('idle');
       break;
     case 'idle':
-      face(); if (b.onGround && b.vy >= 0) b.vx = 0; fall();
-      if (b.t > (ph2 ? 0.55 : 0.95)) {
-        const seq = ['prep', 'throw', 'prep', 'burrow'];
-        setBoss(seq[b.cycle++ % seq.length]);
+      face(); if (b.onGround) b.vx = approach(b.vx, 0, 900 * dt); fall();
+      if (b.t > [1.0, 0.8, 0.6][ph]) {
+        if (ph >= 1 && near && b.tailCd <= 0) { setBoss('tailPrep'); break; }
+        const next = TREX_SEQ[ph][b.cycle++ % TREX_SEQ[ph].length];
+        if (next === 'charge') setBoss('prep');
+        else if (next === 'stomp' || next === 'stomp2') { setBoss('squat'); b.stomps = next === 'stomp2' ? 2 : 1; }
+        else if (next === 'tail') { if (b.tailCd <= 0) setBoss('tailPrep'); else setBoss('prep'); }
+        else setBoss(next);
       }
       break;
     case 'prep':
       b.vx = 0; fall();
-      if (b.t < dt * 1.5) { Sound.sfx('drill'); popText(b.x + b.w / 2, b.y - 40, '!', '#ff4d6d', 30); }
-      if (b.t > (ph2 ? 0.7 : 1.05)) setBoss('charge');
+      if (b.t < dt * 1.5) { Sound.sfx('drill'); popText(bcx, b.y - 30, '!', '#ff4d6d', 34); }
+      if (Math.random() < dt * 12) dust(bcx - b.facing * 24, b.y + b.h, 1);
+      if (b.t > [1.0, 0.85, 0.7][ph]) setBoss('charge');
       break;
     case 'charge':
-      b.vx = b.facing * (ph2 ? 470 : 380); fall();
-      if (Math.random() < dt * 30) dust(b.x + b.w / 2 - b.facing * 30, b.y + b.h, 1);
+      b.vx = b.facing * [380, 440, 500][ph]; b.walk += dt * 16; fall();
+      if (Math.random() < dt * 30) dust(bcx - b.facing * 36, b.y + b.h, 1);
+      if ((b.t % 0.28) < dt) { sfx('stomp'); shake(2.5); }
       if (b.hitWall) {
         const tx = b.hitWall > 0 ? Math.floor((b.x + b.w + 2) / T) : Math.floor((b.x - 2) / T);
         for (let ty = Math.floor(b.y / T); ty <= Math.floor((b.y + b.h - 1) / T); ty++) damageTile(tx, ty, 9, 'boss');
-        setBoss('stunned'); b.vx = -b.facing * 140; b.vy = -260;
-        shake(14); Sound.sfx('crash'); popText(b.x + b.w / 2, b.y - 20, '쿵!', '#ffe066', 30);
-        if (!G.stunTold) { G.stunTold = true; bubbleAt(b.x + b.w / 2, b.y - 50, '지금이야! 펀치!', 2.5); say('지금이야! 펀치!'); }
+        setBoss('stunned'); b.vx = -b.facing * 160; b.vy = -280;
+        shake(16); Sound.sfx('crash'); popText(bcx, b.y - 20, '쿵!', '#ffe066', 32);
+        if (!G.stunTold) { G.stunTold = true; bubbleAt(bcx, b.y - 50, '지금이야! 펀치!', 2.5); say('지금이야! 펀치!'); }
       }
       if (b.t > 4) setBoss('idle');
       break;
     case 'stunned':
       b.vx = approach(b.vx, 0, 600 * dt); fall();
-      if (b.t > (ph2 ? 2.7 : 3.3)) setBoss('idle');
+      if (b.t > [3.2, 2.8, 2.4][ph]) setBoss('idle');
       break;
-    case 'throw': {
+    case 'squat':
       face(); b.vx = 0; fall();
-      const n = ph2 ? 5 : 3, gap = ph2 ? 0.45 : 0.62;
-      if (b.rocks < n && b.t > 0.35 + b.rocks * gap) { bossThrow(b); b.rocks++; }
-      if (b.t > 0.35 + n * gap + 0.5) setBoss('idle');
-      break;
-    }
-    case 'burrow':
-      b.vx = 0; b.sink = Math.min(1, b.t / 0.6);
-      if (b.t < dt * 1.5) Sound.sfx('drill');
-      if (Math.random() < dt * 25) debris(b.x + rand(0, b.w), floorY - 4, tileColors(TILE.SOFT), 1, 0.6);
-      if (b.sink >= 1) { setBoss('under'); b.moundX = b.x + b.w / 2; }
-      break;
-    case 'under': {
-      b.sink = 1;
-      b.moundX = approach(b.moundX, p.cx, (ph2 ? 230 : 165) * dt);
-      if (Math.random() < dt * 22) dust(b.moundX + rand(-20, 20), floorY - 2, 1);
-      if ((b.t % 0.6) < dt) sfx('rumble');
-      if (b.t > (ph2 ? 1.7 : 2.3)) {
-        setBoss('popup');
-        b.x = clamp(b.moundX - b.w / 2, T + 2, (L.w - 1) * T - b.w - 2); b.y = floorY - b.h; b.vy = -780; b.sink = 0;
-        shake(10); Sound.sfx('crash'); debris(b.moundX, floorY - 8, tileColors(TILE.SOFT), 12, 1.3);
+      if (b.t > 0.42) {
+        setBoss('jump'); b.vy = -720; b.onGround = false;
+        b.vx = clamp((p.cx - bcx) * 1.1, -260, 260); Sound.sfx('jump');
       }
       break;
-    }
-    case 'popup':
+    case 'jump':
       fall();
-      if (b.onGround && b.t > 0.2) setBoss('tired');
+      if (b.onGround && b.t > 0.15) {
+        b.vx = 0; shake(16); Sound.sfx('crash');
+        const fy = b.y + b.h;
+        for (let i = 0; i < 6; i++) dust(bcx + rand(-50, 50), fy, 1);
+        for (const d of [-1, 1]) projectiles.push({ kind: 'wave', dir: d, x: bcx + d * 44 - 13, y: fy - 22, w: 26, h: 22, vx: d * 330, vy: 0, g: 0, t: 0, rot: 0, enemy: true });
+        popText(bcx, b.y - 20, '쿵쿵!', '#ffe066', 30);
+        if (!G.waveTold) { G.waveTold = true; bubbleAt(p.cx, p.y - 30, fill('충격파는 {jump}로 폴짝 뛰어 넘어요!'), 3); speak('충격파는 {jump}로 폴짝 뛰어 넘어요!'); }
+        b.stomps--;
+        setBoss(b.stomps > 0 ? 'squat' : 'tired');
+      }
       break;
     case 'tired':
-      b.vx = 0; fall();
+      b.vx = approach(b.vx, 0, 900 * dt); fall();
       if (b.t > 1.8) setBoss('idle');
       break;
-    case 'defeated':
+    case 'roar': {
+      face(); b.vx = 0; fall();
+      if (b.t < dt * 1.5) { Sound.sfx('bossRoar'); shake(9); popText(bcx, b.y - 34, '크아앙!', '#ff9fd2', 28); }
+      const n = [4, 5, 6][ph];
+      if (b.rocks < n && b.t > 0.45 + b.rocks * 0.24) { trexRock(b.rocks === 0); b.rocks++; }
+      if (b.t > 0.45 + n * 0.24 + 0.9) setBoss('idle');
+      break;
+    }
+    case 'tailPrep':
       b.vx = 0; fall();
+      b.facing = p.cx < bcx ? 1 : -1;
+      if (b.t < dt * 1.5) popText(bcx - b.facing * 40, b.y - 10, '!', '#ff4d6d', 30);
+      b.tail = -0.45 * Math.min(1, b.t / 0.5);
+      if (b.t > 0.6) setBoss('tail');
+      break;
+    case 'tail': {
+      b.vx = 0; fall();
+      const k = Math.min(1, b.t / 0.36);
+      b.tail = -0.45 + 1.25 * Math.sin(k * Math.PI);
+      if (b.t < dt * 1.5) Sound.sfx('whoosh');
+      const hb = { x: b.facing > 0 ? b.x - 96 : b.x + b.w - 10, y: b.y + b.h - 46, w: 106, h: 46 };
+      if (b.t > 0.06 && b.t < 0.4 && p.state !== 'dead' && overlap(p, hb)) hurtPlayer(-b.facing);
+      if (b.t > 0.75) { b.tail = 0; b.tailCd = 3.5; setBoss('idle'); }
+      break;
+    }
+    case 'summon':
+      face(); b.vx = 0; fall();
+      if (b.t < dt * 1.5) { Sound.sfx('bossRoar'); popText(bcx, b.y - 34, '랩터들아, 나와라!', '#ff9fd2', 22); }
+      if (b.t > 0.6 && !b.summoned) {
+        b.summoned = true;
+        const alive = enemies.filter((e) => !e.dead && e.type === 'raptor').length;
+        for (let i = alive; i < 2; i++) { const tx = i ? L.w - 4 : 3; spawnEnemy('r', tx, Math.floor(floorY / T) - 1); sparkle(tx * T + T / 2, floorY - 20, 10, '#ffffff'); }
+      }
+      if (b.t > 1.4) { b.summoned = false; setBoss('idle'); }
+      break;
+    case 'defeated':
+      b.vx = 0; b.tail = 0; fall();
       if (b.t - b.exploded > 0.22 && b.t < 2.2) {
         b.exploded = b.t;
         const x = b.x + rand(0, b.w), y = b.y + rand(0, b.h);
@@ -1442,49 +1535,52 @@ function updateBoss(dt) {
       }
       if (b.t > 2.4 && !b.dropped) {
         b.dropped = true;
-        spawnItem('great', clamp(b.x + b.w / 2 + b.facing * -60, 3 * T, (L.w - 3) * T), b.y - 30, true, { vx: 0, vy: -420, delay: 0.6 });
-        bubbleAt(b.x + b.w / 2, b.y - 50, '미안해! 대왕바나나 돌려줄게!', 3.5);
-        say('으앙, 미안해! 대왕바나나 돌려줄게!');
-        pushBanner('대왕바나나다!', `${callName()}, 어서 대왕바나나를 잡아!`, '#ffe066');
+        spawnItem('great', clamp(bcx + b.facing * -70, 3 * T, (L.w - 3) * T), b.y - 30, true, { vx: 0, vy: -420, delay: 0.6 });
+        bubbleAt(bcx, b.y - 50, '미안해! 대왕 금메달 돌려줄게!', 3.5);
+        say('으앙, 미안해! 대왕 금메달 돌려줄게!');
+        pushBanner('대왕 금메달이다!', `${callName()}, 어서 대왕 금메달을 잡아!`, '#ffe066');
       }
       break;
     default: break;
   }
-  if (b.state !== 'defeated' && p.state !== 'dead' && p.state !== 'door' && !(b.state === 'under' || (b.state === 'burrow' && b.sink > 0.6))) {
+  if (b.state !== 'defeated' && p.state !== 'dead' && p.state !== 'door') {
     const box = bossBox();
     if (overlap(p, box)) {
-      const stomp = p.vy > 40 && p.y + p.h - box.y < 18;
+      const stomp = p.vy > 40 && p.y + p.h - box.y < 20;
       if (stomp) {
         if (bossOpen() || p.superT > 0) bossHurt(1); else { sfx('clink'); popText(p.cx, p.y + p.h, '팅!', '#d8e6f0', 16); }
-        p.vy = -560; if (p.state === 'pound') p.state = 'normal';
+        p.vy = -580; if (p.state === 'pound') p.state = 'normal';
       } else if (bossOpen() || p.superT > 0) {
-        p.vx = (Math.sign(p.cx - (b.x + b.w / 2)) || 1) * 160;
+        p.vx = (Math.sign(p.cx - bcx) || 1) * 160;
         if (p.superT > 0 && b.inv <= 0) bossHurt(1);
-      } else hurtPlayer(Math.sign(p.cx - (b.x + b.w / 2)) || -1);
+      } else hurtPlayer(Math.sign(p.cx - bcx) || -1);
     }
   }
 }
-function bossThrow(b) {
+// 크아앙! 천장에서 바위가 떨어져요. 바닥에 빨간 표시가 먼저 나와요. 떨어진 바위는 들어서 던질 수 있어요!
+function trexRock(aim) {
   const p = player;
-  const x = b.x + b.w / 2 + b.facing * 14, y = b.y - 26;
-  const target = p.cx + rand(-36, 36), tf = 0.95, g = 1300;
-  const ty = p.y + p.h - 14;
-  projectiles.push({ kind: 'rock', x: x - 12, y: y - 12, w: 24, h: 24, vx: (target - x) / tf, vy: (ty - y - 0.5 * g * tf * tf) / tf, g, t: 0, rot: 0, enemy: true });
-  sfx('throw');
+  const x = clamp(aim ? p.cx + rand(-24, 24) : rand(3 * T, (L.w - 3) * T), 2 * T, (L.w - 2) * T);
+  const y = 2 * T;
+  let fy = floorY;
+  for (let ty = Math.floor(y / T) + 1; ty < L.h; ty++) { const d = TDEF[L.get(Math.floor(x / T), ty)]; if (d.solid || d.oneway) { fy = ty * T; break; } }
+  addMark(x, fy, 1.15);
+  projectiles.push({ kind: 'rock', x: x - 12, y: y - 12, w: 24, h: 24, vx: 0, vy: 40, g: 900, t: 0, rot: 0, enemy: true });
 }
 function punchBoss(dmg) {
   if (!boss || boss.state === 'defeated') return;
   if (bossOpen() || player.superT > 0) bossHurt(dmg);
   else {
     sfx('clink'); popText(boss.x + boss.w / 2, boss.y - 10, '팅!', '#d8e6f0', 18);
-    if (!G.bossTip || G.time - G.bossTip > 8) { G.bossTip = G.time; bubbleAt(boss.x + boss.w / 2, boss.y - 46, '너무 단단해! 벽에 부딪힐 때를 노려!', 3); }
+    if (!G.bossTip || G.time - G.bossTip > 8) { G.bossTip = G.time; bubbleAt(boss.x + boss.w / 2, boss.y - 46, '너무 튼튼해! 벽에 부딪힐 때를 노려! 바위를 던져도 돼!', 3.2); }
   }
 }
 function bossHurt(n) {
   const b = boss;
   if (!b || b.inv > 0 || b.state === 'defeated' || b.state === 'intro') return;
+  const before = bossPhase();
   b.hp -= n; b.inv = 0.3; b.flash = 0.2;
-  Sound.setTempo(1 + 0.55 * (1 - Math.max(0, b.hp) / b.maxHp)); // 대왕이 약해질수록 음악이 빨라져요
+  Sound.setTempo(1 + 0.5 * (1 - Math.max(0, b.hp) / b.maxHp)); // 대왕이 약해질수록 음악이 빨라져요
   Sound.sfx('bossHit'); shake(8); G.hitstop = Math.max(G.hitstop, 0.06);
   popText(b.x + b.w / 2, b.y - 16, '쾅!', '#ffe066', 30);
   for (let i = 0; i < 3; i++) spawnItem('banana', b.x + b.w / 2, b.y + 10, true);
@@ -1492,20 +1588,30 @@ function bossHurt(n) {
     b.openHits = (b.openHits || 0) + 1;
     if (b.openHits >= 3) {
       setBoss('idle'); b.inv = 0.8;
-      b.vx = (Math.sign(b.x + b.w / 2 - player.cx) || 1) * 220; b.vy = -380;
+      b.vx = (Math.sign(b.x + b.w / 2 - player.cx) || 1) * 240; b.vy = -400;
       popText(b.x + b.w / 2, b.y - 40, '으악!', '#ffffff', 22);
     }
   }
   if (b.hp <= 0) {
     b.hp = 0; setBoss('defeated'); b.exploded = 0;
+    projectiles = projectiles.filter((q) => !q.enemy);
+    for (const e of enemies) if (!e.dead) killEnemy(e, 1, true);
     Sound.stopMusic(); Sound.sfx('win');
-    pushBanner('해냈다!', `${playerName()} 최고! 두더지 대왕을 물리쳤어요!`, '#ffe066');
+    pushBanner('해냈다!', `${playerName()} 최고! 티라노 대왕을 물리쳤어요!`, '#ffe066');
     player.invuln = 30;
-  } else if (!b.angry && b.hp <= b.maxHp / 2) {
+  } else if (bossPhase() > before) {
     b.angry = true;
-    pushBanner('두더지 대왕이 화났다!', '더 빨라졌어요. 조심!', '#ff9fd2');
+    const ph = bossPhase();
+    pushBanner(ph === 1 ? '티라노 대왕이 화났다!' : '티라노 대왕이 엄청 화났다!', ph === 1 ? '꼬리 휘두르기를 조심! 가까이 붙지 마요' : '랩터 친구들까지 불러요. 힘내!', '#ff9fd2');
+    say(ph === 1 ? '티라노 대왕이 화났어! 꼬리를 조심해!' : `조금만 더! ${callName()}, 힘내!`);
+    for (let i = 0; i < 2; i++) spawnItem('heart', b.x + b.w / 2, b.y, true);
   }
 }
+
+// 바닥 경고 표시 (떨어지는 바위, 불꽃, 고드름)
+let marks = [];
+function addMark(x, y, dur) { marks.push({ x, y, t: 0, dur }); }
+function updateMarks(dt) { for (const m of marks) m.t += dt; if (marks.some((m) => m.t >= m.dur)) marks = marks.filter((m) => m.t < m.dur); }
 
 // ===================== 문, 깃발, 표지판, 물음표 바위 =====================
 function updateObjects(dt) {
@@ -1532,18 +1638,18 @@ function updateObjects(dt) {
     if (q.near && !q.told) {
       q.told = true;
       const gname = (MiniGames.GAMES[q.game] || {}).name || '퀴즈';
-      const reward = q.kb && !kingSaved(q.kb) ? '왕바나나' : '바나나 선물';
+      const reward = q.md && !medalSaved(q.md) ? '금메달' : '바나나 선물';
       bubbleAt(qcx, q.ty * T - 4, fill(`물음표 바위! {punch} 하면 ${gname}! 성공하면 ${reward}!`), 4);
       speak(`물음표 바위야! ${gname}를 하고 ${reward}를 받자!`);
     }
   }
   if (door) {
-    const n = kingCount(stage.key);
+    const n = medalCount(stage.key), mOk = missionOk();
     door.lit = Math.min(n, stage.need);
     door.msgT -= dt;
     if (door.state === 'opening') { door.open = Math.min(1, door.open + dt * 1.3); if (door.open >= 1) door.state = 'open'; }
     if ((p.state === 'normal' || p.state === 'climb' || p.state === 'ladder') && overlap(p, { x: door.x + 12, y: door.y + 10, w: door.w - 24, h: door.h - 10 })) {
-      if (n >= stage.need) {
+      if (n >= stage.need && mOk) {
         if (door.state === 'locked') { door.state = 'opening'; Sound.sfx('door'); }
         if (door.state === 'open' && p.onGround) {
           p.state = 'door'; p.stateT = 0.9; p.vx = 0;
@@ -1551,9 +1657,15 @@ function updateObjects(dt) {
         }
       } else if (door.msgT <= 0) {
         door.msgT = 4.5;
-        bubbleAt(door.x + door.w / 2, door.y - 16, `왕바나나가 ${stage.need}개 있어야 열려요. 지금 ${n}개!`, 3.5);
         Sound.sfx('locked');
-        say(`${callName()}, 왕바나나가 ${stage.need}개 있어야 문이 열려. 지금은 ${n}개야. 짝짝으로 찾아봐!`);
+        if (n < stage.need) {
+          bubbleAt(door.x + door.w / 2, door.y - 16, `금메달이 ${stage.need}개 있어야 열려요. 지금 ${n}개!${mOk ? '' : ' 미션도 해내요!'}`, 3.5);
+          say(`${callName()}, 금메달이 ${stage.need}개 있어야 문이 열려. 지금은 ${n}개야. 짝짝으로 찾아봐!`);
+        } else {
+          const msg = Mission.doorText();
+          bubbleAt(door.x + door.w / 2, door.y - 16, msg, 3.8);
+          say(`${callName()}, ${msg}`);
+        }
       }
     }
   }
@@ -1566,10 +1678,10 @@ function openQuiz(q) {
   UI.inGame(false); Input.clearAll(); Voice.stop();
   Sound.playMusic('mini');
   const lv = quizLevel(stageIndex);
-  const kingReward = q.kb && !kingSaved(q.kb);
+  const medalReward = q.md && !medalSaved(q.md);
   MiniGames.open(q.game, lv, {
     name: playerName(), costume: Save.data.costume,
-    rewardText: kingReward ? '왕바나나가 짠 나타나요!' : '바나나 선물을 받아요!',
+    rewardText: medalReward ? '금메달이 짠 나타나요!' : '바나나 선물을 받아요!',
     onDone: (ok) => quizDone(q, ok),
   });
 }
@@ -1588,7 +1700,7 @@ function quizDone(q, ok) {
   sparkle(cx, cy, 24, '#fff2a0'); ring(cx, cy, 80, '#ffe066', 0.5);
   popText(cx, cy - 30, '정답 바위가 열렸다!', '#ffe066', 20);
   Sound.sfx('door');
-  if (q.kb) spawnItem('king', cx, cy - 6, false, { id: q.kb, ghost: kingSaved(q.kb) });
+  if (q.md) spawnItem('medal', cx, cy - 6, false, { id: q.md, ghost: medalSaved(q.md) });
   else for (let i = 0; i < 10; i++) spawnItem('banana', cx, cy, true);
   if (typeof checkStickers === 'function') checkStickers();
 }
@@ -1600,6 +1712,12 @@ function newAmb(a, anywhere) {
   a.x = G.camX + rand(-20, vw + 20); a.y = G.camY + rand(-20, vh + 20);
   a.t = 0; a.life = rand(5, 10); a.ph = rand(0, 6.28); a.s = rand(0.75, 1.3); a.c = null;
   switch (theme.key) {
+    case 'desert': a.kind = 'grain'; a.vx = rand(-90, -40); a.vy = rand(-6, 10); a.c = pick(['#f3d39a', '#e8bd78', '#fff0c8']); break;
+    case 'sea': a.kind = Math.random() < 0.5 ? 'bubble' : 'mote'; a.vx = rand(-8, 8); a.vy = rand(-16, -6); break;
+    case 'forest': a.kind = Math.random() < 0.55 ? 'firefly' : 'dleaf'; a.vx = rand(-14, 6); a.vy = a.kind === 'dleaf' ? rand(12, 24) : rand(-6, 6); a.c = pick(['#8a5a3a', '#6a4a2a', '#a8743a']); if (!anywhere && a.kind === 'dleaf') a.y = G.camY - 10; break;
+    case 'echo': a.kind = Math.random() < 0.35 ? 'note' : 'snow'; a.vx = rand(-8, 8); a.vy = a.kind === 'note' ? rand(-18, -8) : rand(10, 22); break;
+    case 'volcano': case 'trex': a.kind = 'ember'; a.vx = rand(-8, 8); a.vy = rand(-32, -14); if (!anywhere) a.y = G.camY + vh + 10; break;
+    case 'land':
     case 'jungle':
       a.kind = Math.random() < 0.3 ? 'fly' : 'leaf'; a.vx = rand(-12, 12);
       a.vy = a.kind === 'leaf' ? rand(14, 28) : rand(-5, 5); a.c = pick(['#ffb3d9', '#ffe066', '#9fd8ff']);
@@ -1659,6 +1777,16 @@ function drawAmbient() {
         ctx.fillStyle = 'rgba(255,255,255,0.7)'; circ(ctx, a.x - 1.2 * a.s, a.y - 1.2 * a.s, 0.9 * a.s); break;
       case 'sprinkle':
         ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(a.t * 3 + a.ph); ctx.fillStyle = a.c; ctx.fillRect(-2.2 * a.s, -0.7, 4.4 * a.s, 1.4); ctx.restore(); break;
+      case 'grain': ctx.fillStyle = a.c; ctx.fillRect(a.x, a.y, 2.4 * a.s, 1.4); break;
+      case 'firefly': {
+        const fa = 0.5 + 0.5 * Math.sin(a.t * 4 + a.ph);
+        ctx.globalAlpha = f * fa * 0.4; ctx.fillStyle = '#c8ff8a'; circ(ctx, a.x, a.y, 5 * a.s);
+        ctx.globalAlpha = f * (0.4 + fa * 0.6); ctx.fillStyle = '#f4ffc8'; circ(ctx, a.x, a.y, 1.6 * a.s); break;
+      }
+      case 'dleaf':
+        ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(Math.sin(a.t * 2 + a.ph) * 1.2);
+        ctx.fillStyle = a.c; ell(ctx, 0, 0, 4.5 * a.s, 2.2 * a.s); ctx.restore(); break;
+      case 'note': ctx.globalAlpha = f * 0.75; drawNote(ctx, a.x, a.y, 0.9 * a.s, Math.sin(a.t * 2 + a.ph) * 0.4, '#d9ccff'); break;
       case 'ember':
         ctx.fillStyle = 'rgba(255,120,30,0.35)'; circ(ctx, a.x, a.y, 3.2 * a.s);
         ctx.fillStyle = Math.sin(a.t * 9 + a.ph) > 0 ? '#ffd36e' : '#ff9a3c'; circ(ctx, a.x, a.y, 1.3 * a.s); break;
@@ -1685,10 +1813,17 @@ function numChoices(ans, lo, hi, spread) {
   for (let v = lo; set.size < 3; v++) set.add(v);
   return shuffled([...set]);
 }
+// 받아올림 실수(10 차이)와 하나 차이를 섞은 보기
+function numChoices10(ans, lo, hi) {
+  const set = new Set([ans]);
+  for (const d of shuffled([1, -1, 10, -10, 2, -2])) { if (set.size >= 3) break; const v = ans + d; if (v >= lo && v <= hi) set.add(v); }
+  for (let v = lo; set.size < 3; v++) set.add(v);
+  return shuffled([...set]);
+}
 function makeNumQuestion(kind, lv) {
   switch (kind) {
     case 'count': {
-      const n = lv === 1 ? rint(2, 6) : lv === 2 ? rint(4, 9) : rint(6, 12);
+      const n = lv === 1 ? rint(4, 8) : lv === 2 ? rint(6, 10) : rint(8, 12);
       const obj = pick(['banana', 'star', 'heart']);
       const ko = { banana: '바나나', star: '별', heart: '하트' }[obj];
       return { kind, obj, n, answer: n, choices: numChoices(n, 1, 15, 1), say: `${wordIga(ko)} 몇 개일까? 정답 숫자 블록을 펀치!`,
@@ -1696,42 +1831,44 @@ function makeNumQuestion(kind, lv) {
     }
     case 'add': {
       let a, b, miss = false;
-      if (lv === 1) { a = rint(1, 4); b = rint(1, Math.min(4, 7 - a)); }
-      else if (lv === 2) { a = rint(2, 7); b = rint(1, 10 - a); }
-      else { a = rint(3, 9); b = rint(2, 9); miss = Math.random() < 0.4; }
+      if (lv === 1) { a = rint(3, 8); b = rint(2, 7); }
+      else if (lv === 2) { do { a = rint(11, 29); b = rint(3, 9); } while ((a % 10) + b < 10 && Math.random() < 0.7); miss = Math.random() < 0.35; }
+      else { a = rint(15, 49); b = rint(11, 39); miss = Math.random() < 0.4; }
       const sum = a + b;
-      if (miss) return { kind, a, b, miss, answer: b, choices: numChoices(b, 1, 12, 1), say: `${a} 더하기 몇이 ${sum}일까?`, hint: `${a}에서 ${sum}까지 하나씩 세어 봐!` };
-      return { kind, a, b, dots: lv === 1, answer: sum, choices: numChoices(sum, 1, 20, 1), say: `${a} 더하기 ${b}${numEun(b)} 얼마일까?`,
-        hint: lv === 1 ? '노란 점을 모두 세어 봐!' : `${a} 다음부터 ${b}개 더 세어 봐!` };
+      if (miss) return { kind, a, b, miss, answer: b, choices: lv >= 3 ? numChoices10(b, 1, 99) : numChoices(b, 1, 20, 1), say: `${a} 더하기 몇이 ${sum}일까?`, hint: `${sum} 빼기 ${a}${numEun(a)} 얼마일까? 거꾸로 생각해 봐!` };
+      return { kind, a, b, dots: lv === 1, answer: sum, choices: lv === 1 ? numChoices(sum, 1, 20, 1) : numChoices10(sum, 1, 99), say: `${a} 더하기 ${b}${numEun(b)} 얼마일까?`,
+        hint: lv === 1 ? '노란 점을 모두 세어 봐!' : '낱개끼리 더해서 10이 넘으면, 10을 하나 올려 줘!' };
     }
     case 'sub': {
       let a, b;
-      if (lv === 1) { a = rint(3, 6); b = rint(1, a - 1); }
-      else if (lv === 2) { a = rint(5, 10); b = rint(1, a - 1); }
-      else { a = rint(10, 18); b = rint(2, 9); }
+      if (lv === 1) { a = rint(8, 15); b = rint(2, 7); }
+      else if (lv === 2) { do { a = rint(20, 45); b = rint(3, 9); } while ((a % 10) >= b && Math.random() < 0.7); }
+      else { a = rint(40, 90); b = rint(12, a - 11); }
       const d = a - b;
-      return { kind, a, b, dots: lv === 1, answer: d, choices: numChoices(d, 0, 18, 1), say: `${a} 빼기 ${b}${numEun(b)} 얼마일까?`,
-        hint: lv === 1 ? '노란 점에서 빨간 점만큼 지우면 몇 개 남을까?' : `${a}에서 거꾸로 ${b}번 세어 봐!` };
+      return { kind, a, b, dots: lv === 1 && a <= 10, answer: d, choices: lv === 1 ? numChoices(d, 0, 18, 1) : numChoices10(d, 0, 99), say: `${a} 빼기 ${b}${numEun(b)} 얼마일까?`,
+        hint: lv === 1 ? `${a}에서 거꾸로 ${b}번 세어 봐!` : '낱개가 모자라면 10을 하나 빌려 와!' };
     }
     case 'big': {
-      const hi = lv === 1 ? 10 : lv === 2 ? 20 : 50;
-      const small = lv >= 2 && Math.random() < 0.4;
+      const hi = lv === 1 ? 30 : lv === 2 ? 60 : 99;
+      const small = lv >= 2 && Math.random() < 0.45;
       const set = new Set();
-      while (set.size < 3) set.add(rint(1, hi));
+      // 어려울수록 비슷한 수끼리 (십의 자리가 같은 수)
+      const base = rint(1, Math.floor(hi / 10) - (lv >= 2 ? 1 : 0)) * 10;
+      while (set.size < 3) set.add(lv >= 2 && Math.random() < 0.7 ? base + rint(0, 9) : rint(1, hi));
       const arr = shuffled([...set]);
       const answer = small ? Math.min(...arr) : Math.max(...arr);
       return { kind, small, answer, choices: arr, say: small ? '가장 작은 수를 찾아서 펀치!' : '가장 큰 수를 찾아서 펀치!',
-        hint: small ? '하나, 둘, 셋 셀 때 먼저 나오는 수가 더 작아요!' : '하나, 둘, 셋 셀 때 나중에 나오는 수가 더 커요!' };
+        hint: small ? '십의 자리부터 비교해 봐! 같으면 일의 자리!' : '십의 자리부터 비교해 봐! 같으면 일의 자리!' };
     }
     case 'next': {
-      let step = 1, start;
-      if (lv === 1) start = rint(1, 6);
-      else if (lv === 2) { step = pick([1, 2, -1]); start = step < 0 ? rint(5, 10) : rint(1, 8); }
-      else { step = pick([2, 5, 10]); start = step * rint(1, 4); }
+      let step, start;
+      if (lv === 1) { step = pick([1, 2]); start = rint(1, 10); }
+      else if (lv === 2) { step = pick([2, 5, 10, -1, -2]); start = step < 0 ? rint(12, 20) : step === 2 ? rint(1, 10) : step * rint(1, 4); }
+      else { step = pick([3, 4, 5, 10, -5, -10]); start = step < 0 ? -step * rint(6, 9) : step >= 5 ? step * rint(1, 5) : rint(1, 9); }
       const seq = [start, start + step, start + 2 * step];
       const answer = start + 3 * step;
-      return { kind, seq, step, answer, choices: numChoices(answer, 0, 60, Math.abs(step)), say: '다음에 올 숫자는 뭘까? 정답 블록을 펀치!',
-        hint: step < 0 ? '하나씩 작아지고 있어요!' : step === 1 ? '하나씩 커지고 있어요!' : `${step}씩 커지고 있어요!` };
+      return { kind, seq, step, answer, choices: numChoices(answer, 0, 99, Math.abs(step)), say: '다음에 올 숫자는 뭘까? 정답 블록을 펀치!',
+        hint: step < 0 ? `${-step}씩 작아지고 있어요!` : step === 1 ? '하나씩 커지고 있어요!' : `${step}씩 커지고 있어요!` };
     }
     case 'word': default: {
       const w = English.blockWord(lv);
@@ -1878,9 +2015,9 @@ function updateHints(dt) {
   G.compassT = Math.max(0, G.compassT - dt);
   G.comboPulse = Math.max(0, G.comboPulse - dt);
   if (G.fadeDir < 0) { G.fade = Math.max(0, G.fade - dt * 2.5); if (G.fade <= 0) G.fadeDir = 0; }
-  if (stage.kings && kingCount(stage.key) < stage.kings && player.state === 'normal') {
+  if (stage.medals && medalCount(stage.key) < stage.medals && player.state === 'normal') {
     G.hintT += dt;
-    if (G.hintT > 55) { G.hintT = 0; say(`${callName()}, {clap} 누르면 짝짝! 왕바나나가 어디 있는지 알려 줄게.`, true); }
+    if (G.hintT > 55) { G.hintT = 0; say(`${callName()}, {clap} 누르면 짝짝! 금메달이 어디 있는지 알려 줄게.`, true); }
   }
   for (const [k, v] of bounceAnim) { if (v - dt <= 0) bounceAnim.delete(k); else bounceAnim.set(k, v - dt); }
   G.saveT += dt;
@@ -1895,7 +2032,7 @@ function updateCamera(dt, snap) {
   const p = player;
   const lookY = Input.state.down.down && p.onGround && p.state === 'normal' ? 70 : 0;
   let fx = p.cx + p.facing * 50;
-  if (boss && boss.state !== 'under' && boss.state !== 'defeated') {
+  if (boss && boss.state !== 'defeated') {
     const margin = Math.min(140, view.w * 0.25);
     fx = clamp((p.cx + boss.x + boss.w / 2) / 2, p.cx - view.w / 2 + margin, p.cx + view.w / 2 - margin);
   }
@@ -1913,16 +2050,17 @@ function updateCamera(dt, snap) {
 // ===================== 스테이지 시작 / 끝 =====================
 function startStage(i) {
   stageIndex = i; stage = STAGES[i];
-  theme = THEMES[stage.boss ? 'boss' : stage.key];
+  theme = THEMES[stage.key] || THEMES.jungle;
   L = new Level(stage);
   atlas = null;
   enemies = []; items = []; projectiles = []; parts = []; booms = []; flags = []; signs = []; quizRocks = []; numPuz = []; numHits.length = 0; amb.length = 0;
   bounceAnim.clear();
-  boss = null; door = null; floorY = 0;
+  boss = null; door = null; floorY = 0; marks = [];
+  Mission.reset(stage);
   Object.assign(G, { time: 0, stageT: 0, shake: 0, hitstop: 0, flash: 0, fade: 1, fadeDir: -1, banner: null, banners: [], bubble: null,
-    revealT: 0, compassT: 0, hintT: 0, stageBananas: 0, firstOpen: kingCount(stage.key) >= stage.need, transform: null, greatT: 0,
-    clapUsed: false, lowTold: false, rockTold: false, stunTold: false, superTold: false, kingTold: false, bossTip: 0, comboPulse: 0, fly: [], hudBump: 0 });
-  const saved = Save.data.kings[stage.key] || [];
+    revealT: 0, compassT: 0, hintT: 0, stageBananas: 0, firstOpen: medalCount(stage.key) >= stage.need, transform: null, greatT: 0,
+    clapUsed: false, lowTold: false, rockTold: false, stunTold: false, superTold: false, medalTold: false, waveTold: false, bossTip: 0, comboPulse: 0, fly: [], hudBump: 0 });
+  const saved = Save.data.medals[stage.key] || [];
   for (const s of L.spawns) {
     const x = s.tx * T, y = s.ty * T;
     switch (s.ch) {
@@ -1935,17 +2073,17 @@ function startStage(i) {
       case 'T': signs.push({ x, y, text: L.signs[s.key] || '', near: false, spoken: false }); break;
       case 'K': spawnBoss(s.tx, s.ty); break;
       case 'q': {
-        const qd = L.quizzes[s.key] || { game: 'add', kb: 0 };
-        quizRocks.push({ tx: s.tx, ty: s.ty, game: qd.game, kb: qd.kb || 0, solved: false, near: false, cd: 0, told: false });
+        const qd = L.quizzes[s.key] || { game: 'add', md: 0 };
+        quizRocks.push({ tx: s.tx, ty: s.ty, game: qd.game, md: qd.md || 0, solved: false, near: false, cd: 0, told: false });
         break;
       }
       default:
         if (EDEF[s.ch]) spawnEnemy(s.ch, s.tx, s.ty);
-        else if (s.ch >= '1' && s.ch <= '5') {
+        else if (s.ch >= '1' && s.ch <= '6') {
           const id = +s.ch;
-          const it = spawnItem('king', x + T / 2, y + T / 2, false, { id, ghost: !!saved[id - 1], tx: s.tx, ty: s.ty });
+          const it = spawnItem('medal', x + T / 2, y + T / 2, false, { id, ghost: !!saved[id - 1], tx: s.tx, ty: s.ty });
           it.embedded = L.solid(s.tx, s.ty);
-        }
+        } else Mission.spawn(s);
     }
   }
   for (const key in L.numpuz) makeNumPuzzle(L.numpuz[key]);
@@ -1956,14 +2094,19 @@ function startStage(i) {
     const mid = Math.floor(L.w / 2);
     for (let ty = 2; ty < L.h; ty++) if (L.solid(mid, ty)) { floorY = ty * T; break; }
   }
+  Mission.start();
   updateCamera(0, true);
   G.state = 'play';
   UI.hideAll();
   UI.inGame(true);
   Input.clearAll();
   Sound.playMusic(stage.music);
-  pushBanner(`${stage.floor} ${stage.name}`, stage.boss ? `${callName()}, 대왕바나나를 되찾자!` : `${callName()}, 왕바나나 ${stage.need}개를 찾아 문을 열자!`, '#ffe066');
-  say(stage.boss ? `${stage.name}! ${callName()}, 대왕바나나를 되찾자!` : `${stage.floor} ${stage.name}! ${callName()}, 출발!`);
+  if (stage.boss) pushBanner(`${stage.floor} ${stage.name}`, `${callName()}, 대왕 금메달을 되찾자!`, '#ffe066');
+  else {
+    pushBanner(`${stage.floor} ${stage.name}`, `미션: ${Mission.goalText()}`, '#ffe066');
+    pushBanner(`금메달 ${stage.need}개 + 미션`, '둘 다 해내면 문이 열려요!', '#ffffff');
+  }
+  say(stage.boss ? `${stage.name}! ${callName()}, 대왕 금메달을 되찾자!` : `${stage.floor} ${stage.name}! 미션은 ${Mission.goalText()} ${callName()}, 출발!`);
   requestWake();
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
 }
@@ -1985,7 +2128,7 @@ function stageClear() {
   releaseWake();
 }
 function finishGame() {
-  Save.data.cleared.boss = true; Save.data.endingSeen = true; Save.save();
+  Save.data.cleared.trex = true; Save.data.endingSeen = true; Save.save();
   G.state = 'ending'; UI.inGame(false);
   showEndingScreen();
   Sound.playMusic('win');
@@ -2096,6 +2239,7 @@ function drawHeld(tile, x, y, size, rot, A) {
 function playerPose(p) {
   if (p.state === 'dead') return 'dead';
   if (p.state === 'hurt') return 'hurt';
+  if (p.state === 'webbed') return 'idle';
   if (p.state === 'celebrate') return 'cheer';
   if (p.state === 'pound') return 'pound';
   if (p.state === 'chest' || G.transform) return 'chest';
@@ -2150,7 +2294,9 @@ function drawWorld() {
   const vw2 = view.w / zoom, vh2 = view.h / zoom;
   const vx0 = G.camX - 80, vx1 = G.camX + vw2 + 80, vy0 = G.camY - 120, vy1 = G.camY + vh2 + 120;
   const vis = (x, y) => x > vx0 && x < vx1 && y > vy0 && y < vy1;
-  if (door && vis(door.x, door.y)) drawDoor(ctx, door.x, door.y, door.w, door.h, door.lit, stage.need, door.open, G.time, theme);
+  if (door && vis(door.x, door.y)) drawDoor(ctx, door.x, door.y, door.w, door.h, door.lit, stage.need, door.open, G.time, theme, stage.mission ? missionOk() : undefined);
+  for (const m of marks) if (vis(m.x, m.y)) drawWarnMark(ctx, m.x, m.y, m.t / m.dur, G.time);
+  Mission.drawBack();
   for (const f of flags) if (vis(f.x, f.y)) drawFlag(ctx, f.x + T / 2, f.y + T, f.active, f.raise, G.time, playerName().slice(0, 4));
   for (const sg of signs) if (vis(sg.x, sg.y)) drawSign(ctx, sg.x + T / 2, sg.y + T, sg.near, G.time);
   for (const q of quizRocks) if (!q.solved && vis(q.tx * T, q.ty * T)) drawQuizRock(ctx, q.tx * T, q.ty * T, G.time, q.near, q.game);
@@ -2162,15 +2308,16 @@ function drawWorld() {
       case 'banana': drawBanana(ctx, it.x, it.y + bob, 1.55, Math.sin(it.t * 2) * 0.3); break;
       case 'bunch': drawBunch(ctx, it.x, it.y + bob, 1.6, it.t); break;
       case 'heart': drawHeartItem(ctx, it.x, it.y + bob, 1, it.t); break;
-      case 'king': {
+      case 'medal': {
         const w = it.wob > 0 ? it.wob / 0.45 : 0;
         groundShadow(it.x, it.y + 24, 15);
         ctx.save(); ctx.translate(it.x, it.y + bob); ctx.rotate(Math.sin(w * 18) * 0.3 * w);
-        drawKingBanana(ctx, 0, 0, (it.ghost ? 1.1 : 1.4) * (1 + w * 0.18), it.t, it.ghost ? 0.38 : 1, false, it.hits || 0);
+        drawMedal(ctx, 0, 0, (it.ghost ? 0.95 : 1.15) * (1 + w * 0.18), it.t, it.ghost ? 0.38 : 1, false, it.hits || 0);
         ctx.restore();
         break;
       }
-      case 'great': drawGreatBanana(ctx, it.x, it.y - 6 + bob, 0.55, it.t); break;
+      case 'kit': groundShadow(it.x, it.y + 16, 11); drawKit(ctx, it.x, it.y + bob, it.kind, it.t); break;
+      case 'great': drawGreatMedal(ctx, it.x, it.y - 6 + bob, 0.55, it.t); break;
       case 'rock': drawRock(ctx, it.x, it.y, 1, 0); break;
       default: break;
     }
@@ -2198,18 +2345,15 @@ function drawWorld() {
   }
   if (boss) {
     const b = boss;
-    if (b.state === 'under') {
-      ctx.fillStyle = theme.soft.dark; ell(ctx, b.moundX, floorY, 34, 12 + Math.sin(G.time * 20) * 2);
-      ctx.fillStyle = theme.soft.base; ell(ctx, b.moundX, floorY - 2, 26, 8);
-    } else {
-      if (b.sink < 0.5) groundShadow(b.x + b.w / 2, b.y + b.h, 34);
-      ctx.save();
-      if (b.sink > 0) { ctx.beginPath(); ctx.rect(b.x - 80, b.y - 140, b.w + 160, floorY - (b.y - 140)); ctx.clip(); }
-      ctx.translate(0, b.sink * (b.h + 30));
-      drawBoss(ctx, b.x + b.w / 2, b.y + b.h, b.state === 'defeated' ? { ...b, state: 'sorry' } : b, G.time);
-      ctx.restore();
-    }
+    groundShadow(b.x + b.w / 2, b.y + b.h, 46);
+    let ds = b.state;
+    if (ds === 'defeated') ds = 'sorry';
+    else if (ds === 'intro') ds = b.landed && b.t < 1.6 ? 'roar' : 'jump';
+    else if (ds === 'summon') ds = 'roar';
+    else if (ds === 'tailPrep' || ds === 'tail') ds = 'idle';
+    drawTrex(ctx, b.x + b.w / 2, b.y + b.h, { facing: b.facing, state: ds, flash: b.flash, tail: b.tail, walk: b.walk, angry: b.angry }, G.time);
   }
+  Mission.drawWorld();
   // 슈퍼 잔상
   if (p.superT > 0) {
     p.trail.forEach((tr, i) => {
@@ -2226,42 +2370,50 @@ function drawWorld() {
   if (p.state !== 'dead' && p.state !== 'door') groundShadow(p.cx, p.y + p.h, 13);
   if (!blink) {
     const tk = G.transform ? clamp(G.transform.t / G.transform.dur, 0, 1) : 0;
+    const squash = p.sneak || Mission.crouch();
+    if (squash) { ctx.save(); ctx.translate(p.cx, p.y + p.h); ctx.scale(1.08, 0.86); ctx.translate(-p.cx, -(p.y + p.h)); }
     drawMoongchi(ctx, p.cx, p.y + p.h, {
       facing: p.facing, pose: playerPose(p), t: G.time, walk: p.walkPh, climb: p.climbPh, superT: p.superT > 0 || tk > 0.8 ? 1 : 0,
       costume: Save.data.costume, rot: p.state === 'dead' ? p.rot : 0, alpha: p.state === 'door' ? p.alpha : 1,
     });
+    if (squash) ctx.restore();
     if (p.hold) drawHeld(p.hold, p.cx + p.facing * 2, p.y - 22, 24, 0, A);
     if (p.state === 'celebrate') {
-      if (p.great) drawGreatBanana(ctx, p.cx, p.y - 48, 0.5, G.time);
-      else drawKingBanana(ctx, p.cx + p.facing, p.y - 40 - Math.sin(G.time * 8) * 2, 1.15, G.time * 2);
+      if (p.great) drawGreatMedal(ctx, p.cx, p.y - 48, 0.5, G.time);
+      else drawMedal(ctx, p.cx + p.facing, p.y - 40 - Math.sin(G.time * 8) * 2, 1.1, G.time * 2);
     }
+    if (p.state === 'webbed') drawWebWrap(ctx, p.cx + (p.webShake > 0 ? Math.sin(G.time * 70) * 2 : 0), p.y + p.h, p.w, p.h, G.time);
   }
   for (const pr of projectiles) {
     if (pr.kind === 'chunk') drawHeld(pr.tile, pr.x + 12, pr.y + 12, 24, pr.rot, A);
     else if (pr.kind === 'snow') drawSnowball(ctx, pr.x + 7, pr.y + 7, 7);
     else if (pr.kind === 'rock') drawRock(ctx, pr.x + 12, pr.y + 12, 1, pr.rot);
+    else if (pr.kind === 'wave') drawShockwave(ctx, pr.x + pr.w / 2, pr.y + pr.h, G.time, pr.dir);
   }
+  Mission.drawFront();
   drawParts(parts);
   if (G.revealT > 0) {
     const a = Math.min(1, G.revealT / 1.2);
     for (const it of items) {
-      if (it.type !== 'king' || !it.embedded || it.ghost) continue;
+      if (it.type !== 'medal' || !it.embedded || it.ghost) continue;
       if (Math.abs(it.x - p.cx) > 16 * T || Math.abs(it.y - p.cy) > 12 * T) continue;
       ctx.save(); ctx.globalAlpha = a * (0.55 + 0.35 * Math.sin(G.time * 8));
-      drawKingBanana(ctx, it.x, it.y, 1.3, G.time);
+      drawMedal(ctx, it.x, it.y, 1.2, G.time);
       ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]); ctx.lineDashOffset = -G.time * 20;
       ctx.beginPath(); ctx.arc(it.x, it.y, 30, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
       ctx.restore();
     }
   }
-  if (p.superT <= 0 && theme.cave && p.state !== 'dead') {
+  Mission.drawTop();
+  if (p.superT <= 0 && theme.cave && p.state !== 'dead' && !Mission.dark()) {
     const lx = p.cx + p.facing * 9, ly = p.y - 6;
     const gl = ctx.createRadialGradient(lx, ly, 2, lx, ly, 96);
     gl.addColorStop(0, 'rgba(255,245,190,0.26)'); gl.addColorStop(1, 'rgba(255,245,190,0)');
     ctx.fillStyle = gl; circ(ctx, lx, ly, 96);
   }
+  Mission.drawScreen(zoom);
   // 동굴 가장자리 어둡게
-  if (theme.cave) {
+  if (theme.cave && !Mission.dark()) {
     ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
     const W = view.cssW, H = view.cssH;
     const px = (p.cx - G.camX) * view.scale * zoom, py = (p.cy - G.camY) * view.scale * zoom;
@@ -2308,6 +2460,7 @@ function speech(str, x, y, maxW) {
   ctx.beginPath(); ctx.moveTo(tx - 9, by + h); ctx.lineTo(tx, by + h + 11); ctx.lineTo(tx + 9, by + h); ctx.stroke();
   ctx.fillStyle = '#2b1d14'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   lines.forEach((l, i) => ctx.fillText(l, bx + 13, by + 9 + lh * (i + 0.5)));
+  return { y: by, h: h + 12 };
 }
 function toScreen(wx, wy) { const z = G.zoom || 1; return [(wx - G.camX) * view.scale * z, (wy - G.camY) * view.scale * z]; }
 
@@ -2317,17 +2470,19 @@ function drawCompass() {
   const targets = [];
   let best = null, bd = Infinity;
   for (const it of items) {
-    if (it.type !== 'king' || it.ghost || it.dead) continue;
+    if (it.type !== 'medal' || it.ghost || it.dead) continue;
     const d = Math.hypot(it.x - p.cx, it.y - p.cy);
     if (d < bd) { bd = d; best = it; }
   }
   if (!best) for (const q of quizRocks) {
-    if (q.solved || !q.kb || kingSaved(q.kb)) continue;
+    if (q.solved || !q.md || medalSaved(q.md)) continue;
     const qx = q.tx * T + T, qy = q.ty * T + T, d = Math.hypot(qx - p.cx, qy - p.cy);
     if (d < bd) { bd = d; best = { x: qx, y: qy }; }
   }
-  if (best) targets.push({ x: best.x, y: best.y, kind: 'king' });
-  if (door && kingCount(stage.key) >= stage.need) targets.push({ x: door.x + door.w / 2, y: door.y + door.h / 2, kind: 'door' });
+  if (best && medalCount(stage.key) < stage.medals) targets.push({ x: best.x, y: best.y, kind: 'medal' });
+  const mt = Mission.compass();
+  if (mt) targets.push({ x: mt.x, y: mt.y, kind: 'mission', icon: mt.icon });
+  if (door && medalCount(stage.key) >= stage.need && missionOk()) targets.push({ x: door.x + door.w / 2, y: door.y + door.h / 2, kind: 'door' });
   const [px, py] = toScreen(p.cx, p.cy);
   const a = Math.min(1, G.compassT / 1.2);
   targets.forEach((tg, i) => {
@@ -2336,12 +2491,13 @@ function drawCompass() {
     const r = 64 + i * 28 + Math.sin(G.uiTime * 6) * 4;
     const ax = px + Math.cos(ang) * r, ay = py + Math.sin(ang) * r;
     ctx.save(); ctx.globalAlpha = a; ctx.translate(ax, ay); ctx.rotate(ang);
-    ctx.fillStyle = tg.kind === 'king' ? '#ffd23f' : '#7bd88f'; ctx.strokeStyle = '#2b1d14'; ctx.lineWidth = 3;
+    ctx.fillStyle = tg.kind === 'medal' ? '#ffd23f' : tg.kind === 'mission' ? '#ff8c1a' : '#7bd88f'; ctx.strokeStyle = '#2b1d14'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-6, -13); ctx.lineTo(-1, 0); ctx.lineTo(-6, 13); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.restore();
     ctx.save(); ctx.globalAlpha = a;
     const ix = px + Math.cos(ang) * (r - 28), iy = py + Math.sin(ang) * (r - 28);
-    if (tg.kind === 'king') drawKingBanana(ctx, ix, iy, 0.55, G.uiTime * 2, 1, true);
+    if (tg.kind === 'medal') drawMedal(ctx, ix, iy, 0.6, G.uiTime * 2, 1, true);
+    else if (tg.kind === 'mission') { ctx.fillStyle = 'rgba(43,29,20,0.7)'; circ(ctx, ix, iy, 13); drawMissionIcon(ctx, ix, iy, 0.75, tg.icon || stage.mission, G.uiTime); }
     else { ctx.fillStyle = '#7d4f28'; rrect(ctx, ix - 7, iy - 9, 14, 18, 4); ctx.fill(); ctx.strokeStyle = '#2b1d14'; ctx.lineWidth = 2; ctx.stroke(); }
     ctx.restore();
   });
@@ -2382,7 +2538,7 @@ function drawHUD() {
   if (hasSuper()) {
     const my = by + 32 * big, mw = 108 * big, mhh = 14 * big;
     ctx.fillStyle = 'rgba(43,29,20,0.55)'; rrect(ctx, x0, my - mhh / 2, mw, mhh, mhh / 2); ctx.fill();
-    const k = p.superT > 0 ? p.superT / SUPER_TIME : p.meter;
+    const k = p.superT > 0 ? p.superT / superTime() : p.meter;
     const full = p.superT <= 0 && p.meter >= 1;
     ctx.fillStyle = p.superT > 0 ? `hsl(${(G.uiTime * 200) % 360},90%,62%)` : full ? (Math.floor(G.uiTime * 6) % 2 ? '#fff3a0' : '#ffd23f') : '#ffd23f';
     if (k > 0) { rrect(ctx, x0 + 2, my - mhh / 2 + 2, Math.max(mhh - 4, (mw - 4) * k), mhh - 4, (mhh - 4) / 2); ctx.fill(); }
@@ -2391,34 +2547,38 @@ function drawHUD() {
     if (full && Input.device !== 'touch') text(`${labels().super} 슈퍼!`, x0 + mw + 28 * big, my, 14 * big, '#ffe066', 'left');
     else if (p.superT > 0 && p.special && Input.device !== 'touch') text(`${labels().super} 충격파!`, x0 + mw + 28 * big, my, 14 * big, '#ffe066', 'left');
   }
-  if (stage.kings) {
-    const arr = Save.data.kings[stage.key];
-    const gw = 32 * big;
-    const half = ((stage.kings - 1) * gw) / 2 + gw * 0.75;
+  if (stage.medals) {
+    const arr = Save.data.medals[stage.key];
+    const nm = stage.medals;
+    const gw = 30 * big;
+    const half = ((nm - 1) * gw) / 2 + gw * 0.75;
     const heartsRight = x0 + mh * 34 * big + 6;
     const gcx = Math.max(W / 2, heartsRight + half);
-    const gx = gcx - ((stage.kings - 1) * gw) / 2, gy = y0 + 18 * big;
-    ctx.fillStyle = 'rgba(43,29,20,0.55)'; rrect(ctx, gx - gw * 0.75, gy - 18 * big, gw * (stage.kings - 1) + gw * 1.5, 36 * big, 18 * big); ctx.fill();
-    for (let i = 0; i < stage.kings; i++) {
+    const gx = gcx - ((nm - 1) * gw) / 2, gy = y0 + 18 * big;
+    ctx.fillStyle = 'rgba(43,29,20,0.55)'; rrect(ctx, gx - gw * 0.75, gy - 18 * big, gw * (nm - 1) + gw * 1.5, 36 * big, 18 * big); ctx.fill();
+    for (let i = 0; i < nm; i++) {
       const cx = gx + i * gw;
-      if (arr[i]) drawKingBanana(ctx, cx, gy + 1, 0.62 * big, G.uiTime * 2 + i, 1, true);
+      if (arr[i]) drawMedal(ctx, cx, gy + 2, 0.62 * big, G.uiTime * 2 + i, 1, true);
       else {
-        ctx.save(); ctx.globalAlpha = i < stage.need ? 0.55 : 0.28;
-        ctx.translate(cx, gy + 2); ctx.scale(1.15 * big, 1.15 * big);
-        ctx.beginPath(); ctx.moveTo(-8.5, -3.5); ctx.quadraticCurveTo(-1, 10, 9.5, -4.5); ctx.quadraticCurveTo(0.5, 3.5, -8.5, -3.5); ctx.closePath();
-        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6; ctx.stroke();
+        ctx.save(); ctx.globalAlpha = i < stage.need ? 0.6 : 0.3;
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(cx, gy + 4, 7 * big, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx - 5 * big, gy - 9 * big); ctx.lineTo(cx - 1 * big, gy - 2 * big); ctx.moveTo(cx + 5 * big, gy - 9 * big); ctx.lineTo(cx + 1 * big, gy - 2 * big); ctx.stroke();
         ctx.restore();
       }
     }
-    const n = kingCount(stage.key);
-    text(n >= stage.need ? '문이 열렸어요!' : `왕바나나 ${stage.need}개면 문이 열려요`, gcx, gy + 31 * big, 14 * big, n >= stage.need ? '#ffe066' : '#ffffff');
+    const n = medalCount(stage.key), mOk = missionOk();
+    const msg = n >= stage.need ? (mOk ? '문이 열렸어요!' : '금메달 OK! 이제 미션!') : `금메달 ${stage.need}개${stage.mission ? ' + 미션' : ''}이면 문이 열려요`;
+    text(msg, gcx, gy + 31 * big, 14 * big, n >= stage.need && mOk ? '#ffe066' : '#ffffff');
+    Mission.drawHud(W, H, big, x0, y0);
   }
   if (boss) {
-    const bw = Math.min(320, W * 0.5), bx = W / 2 - bw / 2, byy = y0 + 14;
+    const bw = Math.min(340, W * 0.52), bx = W / 2 - bw / 2, byy = y0 + 14;
     ctx.fillStyle = 'rgba(43,29,20,0.65)'; rrect(ctx, bx - 4, byy - 4, bw + 8, 22, 11); ctx.fill();
-    ctx.fillStyle = '#5b3a6e'; rrect(ctx, bx, byy, bw, 14, 7); ctx.fill();
-    if (boss.hp > 0) { ctx.fillStyle = '#ff4fa3'; rrect(ctx, bx, byy, bw * (boss.hp / boss.maxHp), 14, 7); ctx.fill(); }
-    text('두더지 대왕', W / 2, byy + 34, 15, '#ffffff');
+    ctx.fillStyle = '#3a5a32'; rrect(ctx, bx, byy, bw, 14, 7); ctx.fill();
+    if (boss.hp > 0) { ctx.fillStyle = boss.hp > 10 ? '#7bd88f' : boss.hp > 5 ? '#ffb347' : '#ff4f6d'; rrect(ctx, bx, byy, bw * (boss.hp / boss.maxHp), 14, 7); ctx.fill(); }
+    ctx.fillStyle = 'rgba(43,29,20,0.8)'; ctx.fillRect(bx + bw / 3 - 1, byy, 2, 14); ctx.fillRect(bx + (bw * 2) / 3 - 1, byy, 2, 14);
+    text('티라노 대왕', W / 2, byy + 34, 15, '#ffffff');
   }
   if (p.superT > 0 && p.combo > 0) {
     const sc = 1 + G.comboPulse * 2;
@@ -2427,21 +2587,44 @@ function drawHUD() {
     ctx.restore();
   }
   drawCompass();
+  let talk = null;
   if (G.activeSign && G.activeSign.text) {
     const [sx, sy] = toScreen(G.activeSign.x + T / 2, G.activeSign.y - 10);
-    speech(fill(G.activeSign.text), sx, sy, Math.min(340, W * 0.6));
+    talk = speech(fill(G.activeSign.text), sx, sy, Math.min(340, W * 0.6));
   } else if (G.bubble) {
     const [sx, sy] = toScreen(G.bubble.x, G.bubble.y);
-    speech(G.bubble.text, sx, sy, Math.min(320, W * 0.6));
+    talk = speech(G.bubble.text, sx, sy, Math.min(320, W * 0.6));
   }
   if (G.banner) {
     const b = G.banner;
     const kk = clamp(Math.min(1, b.t / 0.25, (b.dur - b.t) / 0.3), 0, 1);
     ctx.save(); ctx.globalAlpha = kk;
-    const yy = H * 0.3 - (1 - kk) * 20;
-    const sz = W < 560 ? 30 : 40;
+    let sz = W < 560 || H < 460 ? 30 : 40;
+    ctx.font = `${sz}px ${FONT}`;
+    let tw = ctx.measureText(b.text).width + 14;
+    // 위쪽 금메달 줄 아래에 두고, 오른쪽 위 미션 판과 겹치면 글자를 줄이거나 판 아래로 내려요
+    let top = 12 + safe.top + 58 * big;
+    let want = Math.max(H * 0.3, top + sz * 0.62);
+    if (stage.mission) {
+      const px = W - Math.max(16, safe.right) - 12 - Math.round(178 * big);
+      const pb = Math.max(10, safe.top) + 64 + Math.round(50 * big) + 40;
+      if (want - sz * 0.62 < pb && W / 2 + tw / 2 > px) {
+        const fit = Math.max(22, Math.floor((sz * 2 * (px - W / 2)) / tw));
+        if (fit < sz) { tw *= fit / sz; sz = fit; }
+        if (W / 2 + tw / 2 > px) top = pb;
+        want = Math.max(H * 0.3, top + sz * 0.62);
+      }
+    }
+    const up = sz * 0.62, down = b.sub ? sz * 1.32 : sz * 0.62;
+    // 말풍선과 겹치면 큰 글자를 말풍선 위나 아래로 비켜 줘요
+    if (talk && want - up < talk.y + talk.h + 8 && want + down > talk.y - 8) {
+      const above = talk.y - 12 - down;
+      want = above - up >= top ? above : Math.min(H - down - 20, talk.y + talk.h + 12 + up);
+    }
+    G.bannerY = G.bannerY == null || b.t < 0.05 ? want : G.bannerY + (want - G.bannerY) * Math.min(1, hdt * 12);
+    const yy = G.bannerY - (1 - kk) * 20;
     text(b.text, W / 2, yy, sz, b.color);
-    if (b.sub) text(b.sub, W / 2, yy + sz * 0.95, sz * 0.5, '#ffffff');
+    if (b.sub) text(b.sub, W / 2, yy + sz * 0.95, Math.max(14, sz * 0.5), '#ffffff');
     ctx.restore();
   }
   if (G.state === 'play' && Input.device === 'keyboard' && G.stageT < 45 && !G.banner && !G.activeSign && !touchVisible()) {
@@ -2502,7 +2685,7 @@ function renderMenu() {
   const mx = cxm - 18, bx = cxm + 12;
   if (!portrait && vw > 360) {
     drawPedestal(ctx, cxm + 72, groundY, 0.8);
-    drawGreatBanana(ctx, cxm + 72, groundY - 44, 0.42, G.uiTime);
+    drawGreatMedal(ctx, cxm + 72, groundY - 46, 0.42, G.uiTime);
   }
   if (menu.burst) {
     menu.burst = false;
@@ -2558,6 +2741,9 @@ function step(dt) {
   updateItems(dt);
   updateBooms(dt);
   updateObjects(dt);
+  Mission.update(dt);
+  if (G.state !== 'play') return;
+  updateMarks(dt);
   updateNumPuzzles(dt);
   updateAmbient(dt);
   updateParts(dt);

@@ -13,7 +13,7 @@ const ROUND_TILES = new Set([TILE.SOFT, TILE.SOFT_TOP, TILE.MEDIUM, TILE.HARD, T
 
 const THEMES = {
   jungle: {
-    key: 'jungle', sky: true,
+    key: 'jungle', art: 'jungle', sky: true,
     bgTop: '#6fc8f5', bgBot: '#d4f3ff', far: '#a5dca0', farDark: '#6cc070', tree: '#3f9e55', treeDark: '#2f7d44',
     soft: { base: '#9c6839', dark: '#7a4f2b', light: '#bb8550', speck: '#6b4423' },
     top: { base: '#5cc94a', dark: '#3a9b37', light: '#8be06d' },
@@ -25,7 +25,7 @@ const THEMES = {
     outline: 'rgba(35,20,8,0.62)', platform: '#b07a42', spike: '#c8d0d8', ladder: 'vine',
   },
   mushroom: {
-    key: 'mushroom', cave: true,
+    key: 'mushroom', art: 'mushroom', cave: true,
     bgTop: '#163444', bgBot: '#2a1640', far: '#24515f', farDark: '#3b2a5c', glowDot: '#8ff7d3',
     soft: { base: '#3e5a4f', dark: '#2e463d', light: '#557564', speck: '#26392f' },
     top: { base: '#7be3b5', dark: '#45b388', light: '#c4ffe6' },
@@ -37,7 +37,7 @@ const THEMES = {
     outline: 'rgba(8,18,14,0.62)', platform: '#e05a8a', spike: '#c9d3dc', ladder: 'vine',
   },
   sand: {
-    key: 'sand', cave: true,
+    key: 'sand', art: 'sand', cave: true,
     bgTop: '#d9995a', bgBot: '#7a4120', far: '#b8723a', farDark: '#93552a',
     soft: { base: '#eec67a', dark: '#d6aa5c', light: '#fbe2a6', speck: '#c99a4c' },
     top: { base: '#ffe7b0', dark: '#e6c37e', light: '#fff5d8' },
@@ -49,7 +49,7 @@ const THEMES = {
     outline: 'rgba(70,30,10,0.55)', platform: '#a46b3a', spike: '#e8d8c0', ladder: 'rope',
   },
   dino: {
-    key: 'dino', cave: true,
+    key: 'dino', art: 'dino', cave: true,
     bgTop: '#d8b27c', bgBot: '#6f4626', far: '#b98a55', farDark: '#9a6b3e', bone: '#f3e6cc',
     soft: { base: '#d1a66b', dark: '#b88b52', light: '#e6c38d', speck: '#a87b45' },
     top: { base: '#b5c46a', dark: '#8a9a48', light: '#d9e69a' },
@@ -61,7 +61,7 @@ const THEMES = {
     outline: 'rgba(60,30,10,0.55)', platform: '#9a6a3a', spike: '#e8dcc8', ladder: 'rope',
   },
   ice: {
-    key: 'ice', cave: true, slippery: true,
+    key: 'ice', art: 'ice', cave: true, slippery: true,
     bgTop: '#c9ecff', bgBot: '#5b9fd6', far: '#9fd0f2', farDark: '#76b0de',
     soft: { base: '#f2f9ff', dark: '#d3e6f5', light: '#ffffff', speck: '#c3dcef' },
     top: { base: '#ffffff', dark: '#d9ecfa', light: '#ffffff' },
@@ -73,7 +73,7 @@ const THEMES = {
     outline: 'rgba(20,40,80,0.5)', platform: '#a07850', spike: '#dff6ff', ladder: 'ice',
   },
   candy: {
-    key: 'candy', cave: true,
+    key: 'candy', art: 'candy', cave: true,
     bgTop: '#ffd1ec', bgBot: '#a983e0', far: '#ffb3dc', farDark: '#d79bf0',
     soft: { base: '#e2b07a', dark: '#c8925c', light: '#f2cd9c', speck: '#6b3e26' },
     top: { base: '#ff9ccf', dark: '#ff6fb5', light: '#ffd6ec' },
@@ -85,7 +85,7 @@ const THEMES = {
     outline: 'rgba(90,30,60,0.5)', platform: '#f2c27a', spike: '#ffffff', ladder: 'cane',
   },
   lava: {
-    key: 'lava', cave: true,
+    key: 'lava', art: 'lava', cave: true,
     bgTop: '#3a1420', bgBot: '#140709', far: '#2e1118', farDark: '#200b10', glow: '#ff5a1f',
     soft: { base: '#5b4a47', dark: '#463735', light: '#6f5d59', speck: '#3a2c2a' },
     top: { base: '#7a6660', dark: '#5d4c48', light: '#ff8c42' },
@@ -97,7 +97,7 @@ const THEMES = {
     outline: 'rgba(0,0,0,0.62)', platform: '#6b5048', spike: '#9a8f8c', ladder: 'metal',
   },
   boss: {
-    key: 'boss', cave: true,
+    key: 'boss', art: 'boss', cave: true,
     bgTop: '#2a1b40', bgBot: '#0f0a18', far: '#231636', farDark: '#180f26', glow: '#ff5a1f',
     soft: { base: '#5b4a47', dark: '#463735', light: '#6f5d59', speck: '#3a2c2a' },
     top: { base: '#7a6660', dark: '#5d4c48', light: '#ff8c42' },
@@ -305,16 +305,16 @@ function drawSoftBase(g, c, r, th) {
     g.fillStyle = c.light; ell(g, px, py, pr * 1.2, pr * 0.9);
     g.fillStyle = 'rgba(255,255,255,0.42)'; ell(g, px - pr * 0.35, py - pr * 0.35, pr * 0.45, pr * 0.3);
   }
-  if (th && th.key === 'jungle' && r() < 0.4) {
+  if (th && th.art === 'jungle' && r() < 0.4) {
     g.strokeStyle = 'rgba(70,40,15,0.5)'; g.lineWidth = 1.1; g.lineCap = 'round';
     const x = 5 + r() * 22;
     g.beginPath(); g.moveTo(x, 0); g.quadraticCurveTo(x + 4 - r() * 8, 7, x + 3 - r() * 6, 13); g.stroke();
   }
-  if (th && th.key === 'candy') {
+  if (th && th.art === 'candy') {
     g.fillStyle = '#5b3420';
     for (let i = 0; i < 3; i++) { rrect(g, 4 + r() * 22, 4 + r() * 22, 3.5, 3, 1.2); g.fill(); }
   }
-  if (th && th.key === 'mushroom') {
+  if (th && th.art === 'mushroom') {
     g.fillStyle = 'rgba(143,247,211,0.35)';
     for (let i = 0; i < 2; i++) circ(g, 4 + r() * 24, 4 + r() * 24, 1.2);
   }
@@ -322,7 +322,7 @@ function drawSoftBase(g, c, r, th) {
 
 function drawCrystalArt(g, th, r) {
   const [mid, hi, lo] = th.crystal;
-  if (th.key === 'dino') {
+  if (th.art === 'dino') {
     drawSoftBase(g, th.soft, r, th);
     g.fillStyle = 'rgba(0,0,0,0.12)'; rrect(g, 2, 2, 28, 28, 6); g.fill();
     g.strokeStyle = '#7a5a36'; g.lineWidth = 1.2;
@@ -337,7 +337,7 @@ function drawCrystalArt(g, th, r) {
     g.fillStyle = hi; circ(g, 22, 24, 3.4); g.fillStyle = lo; circ(g, 22.8, 24.4, 1.4);
     return;
   }
-  if (th.key === 'mushroom') {
+  if (th.art === 'mushroom') {
     g.fillStyle = th.soft.base; g.fillRect(0, 0, 32, 32);
     const shrooms = [[9, 30, 6, 13], [20, 30, 8, 18], [27, 30, 5, 10]];
     for (const [x, y, w, h] of shrooms) {
@@ -386,12 +386,12 @@ function drawLadderArt(g, th) {
 }
 
 function drawBounceArt(g, th) {
-  if (th.key === 'mushroom') {
+  if (th.art === 'mushroom') {
     g.fillStyle = '#f2e6d6'; rrect(g, 11, 15, 10, 17, 3); g.fill();
     g.fillStyle = '#e6304a'; g.beginPath(); g.ellipse(16, 17, 16, 14, 0, Math.PI, 0); g.lineTo(32, 19); g.lineTo(0, 19); g.closePath(); g.fill();
     g.fillStyle = '#ffffff'; circ(g, 9, 9, 3); circ(g, 20, 6, 3.4); circ(g, 26, 13, 2.4); circ(g, 4, 15, 1.8);
     g.strokeStyle = 'rgba(80,0,10,0.5)'; g.lineWidth = 1.4; g.beginPath(); g.ellipse(16, 17, 16, 14, 0, Math.PI, 0); g.stroke();
-  } else if (th.key === 'candy') {
+  } else if (th.art === 'candy') {
     g.fillStyle = 'rgba(120,230,140,0.85)'; rrect(g, 1, 4, 30, 28, 8); g.fill();
     g.fillStyle = 'rgba(255,255,255,0.6)'; rrect(g, 5, 7, 12, 5, 2.5); g.fill();
     g.strokeStyle = 'rgba(30,110,50,0.6)'; g.lineWidth = 1.6; rrect(g, 1, 4, 30, 28, 8); g.stroke();
@@ -420,13 +420,13 @@ function drawTileArt(g, id, th, v, r) {
     case TILE.MEDIUM: {
       const c = th.medium;
       g.fillStyle = c.base; g.fillRect(0, 0, 32, 32);
-      if (th.key === 'candy') {
+      if (th.art === 'candy') {
         g.fillStyle = c.light;
         for (let k = -32; k < 64; k += 12) poly(g, [[k, 32], [k + 6, 32], [k + 38, 0], [k + 32, 0]]);
         g.fillStyle = 'rgba(255,255,255,0.35)'; rrect(g, 3, 3, 10, 4, 2); g.fill();
         break;
       }
-      if (th.key === 'mushroom') {
+      if (th.art === 'mushroom') {
         g.fillStyle = c.light; g.globalAlpha = 0.5; poly(g, [[2, 2], [20, 2], [14, 12], [2, 13]]); g.globalAlpha = 1;
         g.fillStyle = '#fff4fb'; circ(g, 9 + v * 2, 10, 3.2); circ(g, 22, 20 - v, 2.6); circ(g, 12, 25, 1.8);
         break;
@@ -434,19 +434,19 @@ function drawTileArt(g, id, th, v, r) {
       g.fillStyle = c.light; g.globalAlpha = 0.45;
       poly(g, [[2, 2], [18 + r() * 6, 2], [13, 11], [2, 13]]);
       g.globalAlpha = 1;
-      if (th.key === 'sand' || th.key === 'dino') {
+      if (th.art === 'sand' || th.art === 'dino') {
         g.fillStyle = c.dark; g.globalAlpha = 0.35;
         [8, 17, 25].forEach((y) => g.fillRect(0, y + r() * 2, 32, 2.4));
         g.globalAlpha = 1;
       }
-      g.strokeStyle = th.key === 'lava' ? c.accent : c.dark;
-      g.lineWidth = th.key === 'lava' ? 1.5 : 1.6;
+      g.strokeStyle = th.art === 'lava' ? c.accent : c.dark;
+      g.lineWidth = th.art === 'lava' ? 1.5 : 1.6;
       g.beginPath();
       const x0 = 4 + r() * 10;
       g.moveTo(x0, 0); g.lineTo(x0 + 4 + r() * 6, 12 + r() * 4); g.lineTo(x0 + r() * 12, 32);
       g.moveTo(x0 + 6, 14); g.lineTo(32, 16 + r() * 8);
       g.stroke();
-      if (th.key === 'ice') {
+      if (th.art === 'ice') {
         g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 2;
         g.beginPath(); g.moveTo(5, 26); g.lineTo(14, 17); g.moveTo(17, 28); g.lineTo(27, 18); g.stroke();
       }
@@ -454,7 +454,7 @@ function drawTileArt(g, id, th, v, r) {
     }
     case TILE.HARD: {
       const c = th.hard;
-      if (th.key === 'candy') {
+      if (th.art === 'candy') {
         g.fillStyle = c.base; g.fillRect(0, 0, 32, 32);
         g.fillStyle = c.dark;
         g.fillRect(15, 0, 2, 32); g.fillRect(0, 15, 32, 2);
@@ -470,11 +470,11 @@ function drawTileArt(g, id, th, v, r) {
         g.fillStyle = c.light; g.globalAlpha = 0.55; rrect(g, x + 2, y + 1.5, w * 0.55, 3, 1.5); g.fill(); g.globalAlpha = 1;
       }
       g.fillStyle = c.accent;
-      if (th.key === 'jungle' || th.key === 'mushroom') {
+      if (th.art === 'jungle' || th.art === 'mushroom') {
         for (let i = 0; i < 3; i++) ell(g, 3 + r() * 26, 2 + r() * 6, 2.5 + r() * 2, 1.6);
-      } else if (th.key === 'ice') {
+      } else if (th.art === 'ice') {
         for (let i = 0; i < 5; i++) circ(g, 2 + r() * 28, 2 + r() * 28, 0.9);
-      } else if (th.key === 'lava' || th.key === 'boss') {
+      } else if (th.art === 'lava' || th.art === 'boss') {
         g.strokeStyle = c.accent; g.globalAlpha = 0.7; g.lineWidth = 1.2;
         g.beginPath(); g.moveTo(5, 6); g.lineTo(11, 3); g.moveTo(20, 21); g.lineTo(27, 18); g.stroke(); g.globalAlpha = 1;
       }
@@ -514,7 +514,7 @@ function drawTileArt(g, id, th, v, r) {
       break;
     }
     case TILE.PLATFORM: {
-      if (th.key === 'mushroom') {
+      if (th.art === 'mushroom') {
         g.fillStyle = 'rgba(0,0,0,0.25)'; ell(g, 16, 11, 15, 3);
         g.fillStyle = th.platform; rrect(g, 0, 1, 32, 9, 4.5); g.fill();
         g.fillStyle = '#ffd6e6'; circ(g, 8, 4.5, 1.8); circ(g, 22, 5, 2.2);
@@ -525,7 +525,7 @@ function drawTileArt(g, id, th, v, r) {
       g.fillStyle = th.platform; rrect(g, 0, 1, 32, 9, 3); g.fill();
       g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(2, 2.5, 28, 1.5);
       g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(0, 8, 32, 2);
-      if (th.key === 'candy') { g.fillStyle = 'rgba(160,100,40,0.5)'; for (let x = 4; x < 32; x += 6) g.fillRect(x, 2, 1.2, 6); }
+      if (th.art === 'candy') { g.fillStyle = 'rgba(160,100,40,0.5)'; for (let x = 4; x < 32; x += 6) g.fillRect(x, 2, 1.2, 6); }
       else { g.fillStyle = '#5a3a1a'; circ(g, 5, 5.5, 1); circ(g, 27, 5.5, 1); }
       break;
     }
@@ -534,7 +534,7 @@ function drawTileArt(g, id, th, v, r) {
       for (let i = 0; i < 3; i++) {
         const x = i * 10.67;
         g.beginPath(); g.moveTo(x + 0.5, 32); g.lineTo(x + 5.33, 13); g.lineTo(x + 10.17, 32); g.closePath(); g.fill(); g.stroke();
-        g.fillStyle = th.key === 'candy' ? '#ff9ccf' : 'rgba(255,255,255,0.7)';
+        g.fillStyle = th.art === 'candy' ? '#ff9ccf' : 'rgba(255,255,255,0.7)';
         g.beginPath(); g.moveTo(x + 2.5, 31); g.lineTo(x + 5.33, 16); g.lineTo(x + 5.8, 31); g.closePath(); g.fill();
         g.fillStyle = th.spike;
       }
@@ -615,36 +615,36 @@ function drawWallArt(g, th, r) {
 function drawTopDeco(g, th, v, r) {
   // 32 x 20 영역, 블록 윗면은 y=8
   const c = th.top;
-  if (th.key === 'jungle' || th.key === 'dino' || th.key === 'mushroom') {
+  if (th.art === 'jungle' || th.art === 'dino' || th.art === 'mushroom') {
     g.fillStyle = c.dark;
     g.beginPath(); g.moveTo(0, 8);
     for (let x = 0; x <= 32; x += 4) g.lineTo(x, 15 + Math.sin(x * 0.9 + v) * 1.6);
     g.lineTo(32, 8); g.closePath(); g.fill();
     g.fillStyle = c.base; g.fillRect(0, 7, 32, 6);
-    const blades = th.key === 'dino' ? 4 : 7;
+    const blades = th.art === 'dino' ? 4 : 7;
     for (let i = 0; i < blades; i++) {
       const x = i * (32 / blades) + r() * 3, h = 3 + r() * 4;
       g.beginPath(); g.moveTo(x - 1.6, 8); g.lineTo(x + r() - 0.5, 8 - h); g.lineTo(x + 1.6, 8); g.closePath(); g.fill();
     }
     g.fillStyle = c.light; g.fillRect(0, 7, 32, 1.4);
-    if (th.key === 'jungle') {
+    if (th.art === 'jungle') {
       if (v === 1) { g.fillStyle = '#ff7eb6'; circ(g, 22, 5, 2); g.fillStyle = '#fff6a0'; circ(g, 22, 5, 0.8); }
       if (v === 3) { g.fillStyle = '#fff6a0'; circ(g, 9, 5.5, 1.8); g.fillStyle = '#ff9f1c'; circ(g, 9, 5.5, 0.7); }
-    } else if (th.key === 'mushroom' && v % 2 === 1) {
+    } else if (th.art === 'mushroom' && v % 2 === 1) {
       g.fillStyle = '#f2e6d6'; g.fillRect(19, 3, 2, 5);
       g.fillStyle = v === 1 ? '#ff6fa8' : '#ffd23f'; g.beginPath(); g.ellipse(20, 3.5, 4, 3, 0, Math.PI, 0); g.fill();
     }
-  } else if (th.key === 'sand') {
+  } else if (th.art === 'sand') {
     g.fillStyle = c.dark; g.fillRect(0, 8, 32, 5);
     g.fillStyle = c.base; g.fillRect(0, 6.5, 32, 4.5);
     g.strokeStyle = c.light; g.lineWidth = 1;
     g.beginPath(); g.moveTo(2, 9); g.quadraticCurveTo(8, 7, 14, 9); g.moveTo(17, 9.5); g.quadraticCurveTo(23, 7.5, 30, 9.5); g.stroke();
-  } else if (th.key === 'ice') {
+  } else if (th.art === 'ice') {
     g.fillStyle = c.dark; ell(g, 16, 12, 17, 4);
     g.fillStyle = c.base;
     ell(g, 6, 9, 8, 5); ell(g, 17, 8, 9, 5.5); ell(g, 27, 9.5, 7, 4.5); g.fillRect(0, 9, 32, 4);
     g.fillStyle = 'rgba(180,220,255,0.8)'; g.fillRect(0, 12.5, 32, 1.4);
-  } else if (th.key === 'candy') {
+  } else if (th.art === 'candy') {
     g.fillStyle = c.dark;
     g.beginPath(); g.moveTo(0, 8);
     for (let x = 0; x <= 32; x += 4) g.lineTo(x, 13 + ((x / 4) % 2 ? 4 : 0) + Math.sin(x + v) * 0.8);
@@ -664,7 +664,7 @@ function drawTopDeco(g, th, v, r) {
 // 천장 장식: 아랫면이 비어 있는 블록 밑에 매달려요 (32 x 24 영역, y=0 이 블록 아랫면)
 function drawCeilDeco(g, th, v, r) {
   if (v === 3) return;
-  const k = th.key;
+  const k = th.art;
   const drip = (x, len, w, c1, c2) => {
     g.fillStyle = c1;
     g.beginPath(); g.moveTo(x - w, 0); g.quadraticCurveTo(x - w * 0.4, len * 0.6, x, len); g.quadraticCurveTo(x + w * 0.4, len * 0.6, x + w, 0); g.closePath(); g.fill();
@@ -1390,7 +1390,7 @@ function drawSign(ctx, x, y, near, t) {
   ctx.restore();
 }
 
-function drawDoor(ctx, x, y, w, h, lit, need, open, t, th) {
+function drawDoor(ctx, x, y, w, h, lit, need, open, t, th, mission) {
   ctx.save(); ctx.translate(x, y);
   ctx.fillStyle = '#9a6a1c';
   ctx.beginPath(); ctx.moveTo(-6, h); ctx.lineTo(-6, 18); ctx.quadraticCurveTo(w / 2, -18, w + 6, 18); ctx.lineTo(w + 6, h); ctx.closePath(); ctx.fill();
@@ -1412,12 +1412,14 @@ function drawDoor(ctx, x, y, w, h, lit, need, open, t, th) {
   ctx.fillStyle = '#5a3a1a'; ctx.fillRect(0, dy + h * 0.38, w, 4); ctx.fillRect(0, dy + h * 0.72, w, 4);
   ctx.fillStyle = '#ffd23f'; circ(ctx, w - 14, dy + h * 0.56, 3);
   ctx.restore();
+  const sp = need > 4 ? 14 : 18, rr = need > 4 ? 6 : 7;
   for (let i = 0; i < need; i++) {
-    const gx = w / 2 + (i - (need - 1) / 2) * 18, gy = 6 + Math.abs(i - (need - 1) / 2) * 5;
-    ctx.fillStyle = '#5a3a0e'; circ(ctx, gx, gy, 7);
-    if (i < lit) drawKingBanana(ctx, gx, gy + 1, 0.42, t + i, 1, true);
-    else { ctx.fillStyle = '#8a6a3a'; circ(ctx, gx, gy, 5); }
+    const gx = w / 2 + (i - (need - 1) / 2) * sp, gy = 6 + Math.abs(i - (need - 1) / 2) * (need > 4 ? 3.2 : 5);
+    ctx.fillStyle = '#5a3a0e'; circ(ctx, gx, gy, rr);
+    if (i < lit) drawMedal(ctx, gx, gy + 1, need > 4 ? 0.36 : 0.42, t + i, 1, true);
+    else { ctx.fillStyle = '#8a6a3a'; circ(ctx, gx, gy, rr - 2); }
   }
+  if (mission !== undefined) drawMissionBadge(ctx, w + 3, 30, mission, t);
   ctx.restore();
 }
 
@@ -1654,7 +1656,7 @@ function drawNumCage(ctx, x, y, w, h, t, near) {
 // ---------- 배경 ----------
 function caveProps(ctx, th, camX, camY, vw, vh, t) {
   const off = camX * 0.3;
-  if (th.key === 'mushroom') {
+  if (th.art === 'mushroom') {
     const step = 170;
     for (let i = Math.floor(off / step) - 1; i < Math.floor((off + vw) / step) + 2; i++) {
       const x = i * step - off + (hash2(i, 5) % 60);
@@ -1674,7 +1676,7 @@ function caveProps(ctx, th, camX, camY, vw, vh, t) {
       ctx.fillStyle = `rgba(143,247,211,${a * 0.35})`; circ(ctx, px, fy, 6);
       ctx.fillStyle = `rgba(230,255,240,${a})`; circ(ctx, px, fy, 1.8);
     }
-  } else if (th.key === 'dino') {
+  } else if (th.art === 'dino') {
     const step = 420;
     ctx.strokeStyle = 'rgba(243,230,204,0.22)'; ctx.fillStyle = 'rgba(243,230,204,0.18)'; ctx.lineCap = 'round';
     for (let i = Math.floor(off / step) - 1; i < Math.floor((off + vw) / step) + 2; i++) {
@@ -1694,7 +1696,7 @@ function caveProps(ctx, th, camX, camY, vw, vh, t) {
         for (let k = 0; k < 5; k++) poly(ctx, [[x + 10 + k * 7, by - 48], [x + 13 + k * 7, by - 38], [x + 16 + k * 7, by - 48]]);
       }
     }
-  } else if (th.key === 'candy') {
+  } else if (th.art === 'candy') {
     const step = 190;
     for (let i = Math.floor(off / step) - 1; i < Math.floor((off + vw) / step) + 2; i++) {
       const x = i * step - off + (hash2(i, 21) % 70), by = vh + 20 - camY * 0.05;
@@ -1727,10 +1729,14 @@ function caveProps(ctx, th, camX, camY, vw, vh, t) {
 }
 
 function drawBackground(ctx, th, camX, camY, vw, vh, t, horizonY) {
+  if (th.bg && typeof BG_ART !== 'undefined' && BG_ART[th.bg]) { BG_ART[th.bg](ctx, th, camX, camY, vw, vh, t, horizonY); return; }
+  drawBackgroundBase(ctx, th, camX, camY, vw, vh, t, horizonY);
+}
+function drawBackgroundBase(ctx, th, camX, camY, vw, vh, t, horizonY) {
   const g = ctx.createLinearGradient(0, 0, 0, vh);
   g.addColorStop(0, th.bgTop); g.addColorStop(1, th.bgBot);
   ctx.fillStyle = g; ctx.fillRect(0, 0, vw, vh);
-  if (th.key === 'jungle') {
+  if (th.art === 'jungle') {
     const hy = horizonY - camY;
     ctx.fillStyle = 'rgba(255,248,200,0.5)'; circ(ctx, vw * 0.82, 74 - camY * 0.05, 46);
     ctx.fillStyle = '#fff3b0'; circ(ctx, vw * 0.82, 74 - camY * 0.05, 32);
@@ -1793,6 +1799,7 @@ function drawBackground(ctx, th, camX, camY, vw, vh, t, horizonY) {
     rrect(ctx, x, vh * 0.15 + (hash2(i, 23) % 80) - camY * 0.08, w, vh * 1.2, w / 2); ctx.fill();
   }
   caveProps(ctx, th, camX, camY, vw, vh, t);
+  if (th.props && typeof PROP_ART !== 'undefined' && PROP_ART[th.props]) PROP_ART[th.props](ctx, th, camX, camY, vw, vh, t);
   // 빛줄기
   ctx.save();
   for (let i = 0; i < 3; i++) {
@@ -1803,7 +1810,7 @@ function drawBackground(ctx, th, camX, camY, vw, vh, t, horizonY) {
     poly(ctx, [[x, 0], [x + 70, 0], [x + 170, vh], [x + 60, vh]]);
   }
   ctx.restore();
-  if (th.key === 'ice') {
+  if (th.art === 'ice') {
     ctx.globalAlpha = 0.35; ctx.fillStyle = '#ffffff';
     for (let i = 0; i < 26; i++) {
       const x = ((hash2(i, 31) % 1000) / 1000 * (vw + 40) + t * 12 * ((i % 3) + 1) - camX * 0.2) % (vw + 40);
@@ -1857,6 +1864,7 @@ function drawPedestal(ctx, x, y, s) {
 }
 
 function drawStoryScene(ctx, key, w, h, t) {
+  if (typeof STORY_ART !== 'undefined' && STORY_ART[key]) { STORY_ART[key](ctx, w, h, t); return; }
   const groundY = h * 0.85;
   const sky = ctx.createLinearGradient(0, 0, 0, h);
   if (key === 'theft') { sky.addColorStop(0, '#5f6fb5'); sky.addColorStop(1, '#c9a7d8'); }

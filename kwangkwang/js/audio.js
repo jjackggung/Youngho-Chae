@@ -193,6 +193,39 @@ const Sound = (() => {
     },
     combo() { tone({ f: 1320, dur: 0.05, type: 'square', vol: 0.05 }); },
     win() { ['C5', 'E5', 'G5', 'C6', 'G5', 'C6', 'E6'].forEach((n, i) => tone({ f: N(n), dur: 0.2, type: 'square', vol: 0.09, at: i * 0.12 })); },
+    // ---------- 미션 소리 (아이가 놀라지 않게 작고 귀엽게) ----------
+    siren() {
+      [0, 0.42].forEach((d) => { tone({ f: 620, f2: 880, dur: 0.2, type: 'triangle', vol: 0.11, at: d }); tone({ f: 880, f2: 620, dur: 0.2, type: 'triangle', vol: 0.11, at: d + 0.2 }); });
+    },
+    wind() { noise({ filter: 'bandpass', f: 380, f2: 1100, dur: 1.1, vol: 0.16, q: 0.7 }); noise({ filter: 'bandpass', f: 900, f2: 420, dur: 0.9, vol: 0.08, q: 1.2, at: 0.35 }); },
+    thunder() {
+      noise({ f: 900, f2: 70, dur: 1.3, vol: 0.4 });
+      noise({ f: 300, f2: 60, dur: 1.0, vol: 0.25, at: 0.18 });
+      tone({ f: 70, f2: 34, dur: 0.9, type: 'sine', vol: 0.3, at: 0.04 });
+    },
+    quake() {
+      noise({ f: 180, f2: 70, dur: 1.5, vol: 0.42 });
+      tone({ f: 48, f2: 36, dur: 1.4, type: 'sine', vol: 0.4 });
+      [0.25, 0.6, 0.95].forEach((d) => noise({ f: 500, f2: 150, dur: 0.18, vol: 0.18, at: d }));
+    },
+    iceCrack() { noise({ filter: 'highpass', f: 2600, dur: 0.1, vol: 0.2 }); tone({ f: 1900, f2: 1200, dur: 0.09, type: 'triangle', vol: 0.06, at: 0.02 }); },
+    sizzle() { noise({ filter: 'highpass', f: 3800, f2: 1800, dur: 0.45, vol: 0.12 }); },
+    growl() {
+      tone({ f: 96, f2: 74, dur: 0.7, type: 'sawtooth', vol: 0.12 });
+      tone({ f: 101, f2: 77, dur: 0.7, type: 'sawtooth', vol: 0.09, at: 0.02 });
+      noise({ filter: 'bandpass', f: 320, f2: 220, dur: 0.6, vol: 0.14, q: 1.5 });
+    },
+    ghost() {
+      tone({ f: 520, f2: 360, dur: 0.95, type: 'sine', vol: 0.07, attack: 0.25 });
+      tone({ f: 527, f2: 366, dur: 0.95, type: 'sine', vol: 0.06, attack: 0.25 });
+    },
+    shiver() { [0, 0.07, 0.14, 0.21].forEach((d, i) => tone({ f: i % 2 ? 1480 : 1560, dur: 0.06, type: 'triangle', vol: 0.045, at: d })); },
+    thwip() { noise({ filter: 'bandpass', f: 1700, f2: 3600, dur: 0.12, vol: 0.22, q: 2 }); tone({ f: 900, f2: 1700, dur: 0.1, type: 'sine', vol: 0.06 }); },
+    mission() {
+      ['C5', 'E5', 'G5', 'C6'].forEach((n, i) => tone({ f: N(n), dur: 0.14, type: 'square', vol: 0.09, at: i * 0.08 }));
+      ['E6', 'G6', 'C7'].forEach((n) => tone({ f: N(n), dur: 0.7, type: 'triangle', vol: 0.06, at: 0.34 }));
+      noise({ filter: 'highpass', f: 5000, dur: 0.5, vol: 0.05, at: 0.3 });
+    },
   };
 
   function sfx(name) {
@@ -268,6 +301,31 @@ const Sound = (() => {
   const twA = J('C5/2 C5/2 G5/2 G5/2', 'A5/2 A5/2 G5/4', 'F5/2 F5/2 E5/2 E5/2', 'D5/2 D5/2 C5/4');
   const twB = J('G5/2 G5/2 F5/2 F5/2', 'E5/2 E5/2 D5/4');
 
+  // 노를 저어라 (Row, Row, Row Your Boat, 6/8 돌림노래): 두 번째에는 낮은 목소리가 두 마디 늦게 따라 불러요
+  const rrB = ['C5/3 C5/3', 'C5/2 D5 E5/3', 'E5/2 D5 E5/2 F5', 'G5/6', 'C6 C6 C6 G5 G5 G5', 'E5 E5 E5 C5 C5 C5', 'G5/2 F5 E5/2 D5', 'C5/6'];
+  const rrV = J(...rrB);
+
+  // 그린슬리브스 (아주 오래된 영국 민요, 3/4): 오싹한 숲에 어울리는 단조 가락
+  const gsA = J('C5/4 D5/2', 'E5/3 F5 E5/2', 'D5/4 B4/2', 'G4/3 A4 B4/2', 'C5/4 A4/2', 'A4/3 G#4 A4/2', 'B4/4 G#4/2');
+  const gsB = J('G5/6', 'G5/3 F#5 E5/2', 'D5/4 B4/2', 'G4/3 A4 B4/2', 'C5/4 A4/2', 'A4/3 G#4 A4/2', 'B4/4 G#4/2', 'E4/6',
+    'G5/6', 'G5/3 F#5 E5/2', 'D5/4 B4/2', 'G4/3 A4 B4/2', 'C5/3 B4 A4/2', 'G#4/3 F#4 G#4/2', 'A4/6', 'A4/4 A4/2');
+  const gsV = J('./4 A4/2', gsA, 'E4/4 A4/2', 'C5/4 D5/2', 'E5/3 F5 E5/2', 'D5/4 B4/2', 'G4/3 A4 B4/2', 'C5/3 B4 A4/2', 'G#4/3 F#4 G#4/2', 'A4/6', 'A4/6', gsB);
+  const gsC = J('Am | Am | C | G | Em | Am | Am | E | E,E,Am | Am | C | G | Em | Am | E | Am | Am |',
+    'C | C | G | Em | Am | Am | E | E | C | C | G | Em | Am | E | Am | Am');
+
+  // 엘리제를 위하여 (베토벤, 3/8): 동굴 속 오르골처럼 느리고 높게
+  const feA = J('E5 D#5 E5 B4 D5 C5', 'A4/2 . C4 E4 A4', 'B4/2 . E4 G#4 B4', 'C5/2 . E4 E5 D#5', 'E5 D#5 E5 B4 D5 C5', 'A4/2 . C4 E4 A4', 'B4/2 . E4 C5 B4');
+  const feE1 = 'A4/2 ./2 E5 D#5', feE2 = 'A4/2 . B4 C5 D5';
+  const feB = J('E5/3 G4 F5 E5', 'D5/3 F4 E5 D5', 'C5/3 E4 D5 C5', 'B4/2 ./2 E5 D#5');
+  const feV = J('./4 E5 D#5', feA, feE1, feA, feE2, feB, feA, feE1);
+  const feAC = 'E | Am | E | Am | E | Am | E';
+  const feC = J('Am |', feAC, '| Am |', feAC, '| Am | C | G | Am | E |', feAC, '| Am');
+
+  // 거미가 줄을 타고 올라갑니다 (Itsy Bitsy Spider, 6/8)
+  const isV = J('./5 G4', 'C5/2 C5 C5/2 D5', 'E5/2 E5 E5 D5 C5', 'D5/2 E5 C5/3', 'E5/3 E5/2 F5', 'G5/6', 'G5/2 F5 E5/2 F5', 'G5/2 E5/4',
+    'C5/3 C5/2 D5', 'E5/6', 'E5/2 D5 C5/2 D5', 'E5/2 C5/2 G4 G4', 'C5/2 C5 C5/2 D5', 'E5/2 E5 E5 D5 C5', 'D5/2 E5 C5/3', './5 G4');
+  const isC = 'C | C | C | G7,C | C | C | G7 | C | C | C | C,G7 | C | C | C | G7,C | C';
+
   const SONGS = {
     title: { name: '아기상어', icon: '🦈', bpm: 116, div: 4, lead: 'pulse25', lead2: 'triangle', style: 'pop', loop: 1,
       melody: bsMel, melody2: bsMel2, chords: bsChords, drum: 'k.h.s.h.k.hks.h.' },
@@ -298,7 +356,23 @@ const Sound = (() => {
       melody: 'C5 E5 G5 C6/3 G5 . A5 F5 A5 C6/3 A5 . G5 E5 C5 E5 G5/2 E5 . D5 E5 F5 D5 C5/3 .', chords: 'C | F | C | G7,C', drum: 'k.h.s.h.' },
   };
   SONGS.super = Object.assign({}, SONGS.title, { name: '슈퍼 아기상어', bpm: 168, transpose: 2, lead: 'square', drum: 'k.hhs.hhk.hks.hh' });
-  const JUKEBOX = ['title', 'jungle', 'mushroom', 'sand', 'dino', 'ice', 'candy', 'mini', 'lava', 'boss'];
+  // 새 노래들
+  SONGS.sea = { name: '노를 저어라', icon: '🚣', bpm: 76, div: 3, beats: 2, lead: 'pulse25', lead2: 'triangle', style: 'oompah',
+    melody: J(rrV, rrV), melody2: J(rep('./6', 10), oct(J(...rrB.slice(0, 6)), -1)),
+    chords: 'C | C | C | C | C | C | G7 | C | C | C | C | C | C | C | C | C', drum: 'k.hs.h' };
+  SONGS.forest = { name: '그린슬리브스', icon: '🌲', bpm: 92, div: 2, beats: 3, lead: 'triangle', style: 'arp', loop: 1,
+    melody: gsV, chords: gsC, drum: '' };
+  SONGS.echo = { name: '엘리제를 위하여 (오르골)', icon: '🎶', bpm: 112, div: 2, beats: 3, lead: 'triangle', lead2: 'sine', style: 'box', loop: 1,
+    transpose: 12, stacc: 0.8, melody: feV, melody2: oct(feV, 1), chords: feC, drum: '' };
+  SONGS.spider = { name: '거미가 줄을 타고', icon: '🕷️', bpm: 84, div: 3, beats: 2, lead: 'pulse25', lead2: 'triangle', style: 'pizz', stacc: 0.62, loop: 1,
+    melody: isV, chords: isC, drum: 'k.hs.h' };
+  // 단계 음악: 이미 있는 동요를 같이 써요
+  SONGS.desert = SONGS.sand;                 // 런던 다리 (단조 부분이 사막 느낌)
+  SONGS.land = SONGS.mushroom;               // 나비야 (꽃이 핀 바나나 마을)
+  SONGS.volcano = SONGS.lava;                // 자크 형제 (부글부글 돌림노래)
+  SONGS.trex = Object.assign({}, SONGS.boss, { name: '산속 왕의 궁전 (티라노)', bpm: 126 });
+  SONGS.dark = Object.assign({}, SONGS.jungle, { name: '살금살금 곰 세 마리', bpm: 84, lead: 'triangle', style: 'pizz', stacc: 0.45, melody2: null, drum: 'k.......' });
+  const JUKEBOX = ['title', 'jungle', 'mushroom', 'sand', 'sea', 'dino', 'ice', 'candy', 'forest', 'echo', 'spider', 'mini', 'lava', 'boss'];
 
   const CH_Q = { '': [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], dim: [0, 3, 6], aug: [0, 4, 8], maj7: [0, 4, 7, 11], sus4: [0, 5, 7] };
   const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -412,6 +486,10 @@ const Sound = (() => {
         break;
       case 'pizz':
         if (sub === 0) bass(beat % 2 ? 2 : 0, 2, beatLen * 0.35, 0.3);
+        break;
+      case 'box': // 오르골: 마디 첫 박에 낮은 울림, 나머지 박에 작은 종소리
+        if (inBar === 0) voice(chordNote(c, 0, 3), t, s.barSteps * dur * 0.95, 'sine', 0.16);
+        else if (sub === 0) voice(chordNote(c, beat, 4), t, beatLen * 0.9, 'triangle', 0.03);
         break;
       default: break;
     }

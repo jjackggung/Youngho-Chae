@@ -15,6 +15,10 @@ const Sing = (() => {
     mini: { kind: 'stars', sky: ['#0f1640', '#3b3a8a'], floor: '#52508f' },
     lava: { kind: 'bells', sky: ['#ff7a3d', '#ffd9a8'], floor: '#c9764a' },
     boss: { kind: 'king', sky: ['#2c1a45', '#7b5aa6'], floor: '#5b3f7a' },
+    sea: { kind: 'boat', sky: ['#3aa6e8', '#bfeaff'], floor: '#e9d29a' },
+    forest: { kind: 'forest', sky: ['#1d3326', '#557a5c'], floor: '#4f3a2a' },
+    echo: { kind: 'musicbox', sky: ['#2a2350', '#6a5aa8'], floor: '#5a4a7a' },
+    spider: { kind: 'spider', sky: ['#4b5a75', '#a9b8cc'], floor: '#7a6a5a' },
     none: { kind: 'none', sky: ['#3a2a55', '#8a6aa8'], floor: '#a8734a' },
   };
   const NOTE_CH = ['♪', '♫', '♩', '♬', '★'];
@@ -246,6 +250,61 @@ const Sing = (() => {
         emo('🔔', R, fy * 0.32, big * 0.85, Math.sin(b * Math.PI) * 0.55);
         emo('💤', L + 22 * u, fy * 0.35 - (t * 12) % (16 * u), big * 0.5, 0, 0.8);
         break;
+      case 'boat': {
+        // 출렁이는 물결 위로 노 젓는 배가 지나가요
+        g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 2.5 * u;
+        for (let i = 0; i < 3; i++) {
+          const yy = fy * (0.55 + i * 0.13);
+          g.beginPath();
+          for (let x = 0; x <= W; x += 8) { const y = yy + Math.sin(x * 0.035 + t * (1.6 + i * 0.4) + i) * 4 * u; if (x === 0) g.moveTo(x, y); else g.lineTo(x, y); }
+          g.stroke();
+        }
+        const bx = ((t * 34) % (W + 160)) - 80;
+        emo('🚣', bx, fy * 0.46 + Math.sin(t * 2.2) * 5 * u, big * (1 + kick * 0.12), Math.sin(t * 2.2) * 0.12);
+        emo('⛵', W - ((t * 16 + 200) % (W + 120)) + 60, fy * 0.3, big * 0.65, Math.sin(t * 1.7) * 0.08);
+        emo('☀️', R, fy * 0.16, big * 0.8 * (1 + kick * 0.08));
+        break;
+      }
+      case 'forest': {
+        // 반딧불이가 반짝이는 밤 숲, 부엉이가 박자에 맞춰 고개를 갸웃
+        for (let i = 0; i < 12; i++) {
+          const x = ((i * 0.173 + 0.04) % 1) * W + Math.sin(t * 0.7 + i) * 18 * u, y = ((i * 0.317 + 0.1) % 0.8) * fy + Math.cos(t * 0.9 + i * 2) * 10 * u;
+          const a = 0.35 + 0.35 * Math.sin(t * 3 + i * 1.7);
+          g.fillStyle = `rgba(255,240,140,${a.toFixed(2)})`; g.beginPath(); g.arc(x, y, 2.6 * u, 0, Math.PI * 2); g.fill();
+        }
+        emo('🌲', L - 8 * u, fy - big * 0.6, big * 1.3);
+        emo('🌲', R + 10 * u, fy - big * 0.62, big * 1.35);
+        emo('🦉', R - 6 * u, fy * 0.26, big * 0.62, Math.sin(b * Math.PI) * 0.18);
+        emo('🍄', L + 28 * u, fy - big * 0.22, big * 0.5 * (1 + kick * 0.15));
+        emo('🌙', W * 0.5, fy * 0.14, big * 0.6, -0.2, 0.85);
+        break;
+      }
+      case 'musicbox': {
+        // 촛불 옆 오르골: 작은 발레 인형이 빙글빙글, 음표가 동굴 위로 둥실
+        emo('🎁', L, fy - big * 0.38, big * 0.95);
+        emo('🩰', L, fy - big * 1.0 - kick * 4 * u, big * 0.5, Math.sin(t * 3) * 0.35);
+        emo('🕯️', R, fy - big * 0.45, big * 0.8, 0, 0.75 + Math.sin(t * 11) * 0.1 + Math.sin(t * 7.3) * 0.1);
+        for (let i = 0; i < 6; i++) {
+          const k = (t * 0.25 + i / 6) % 1;
+          emo(i % 2 ? '♪' : '♫', L + 20 * u + Math.sin(k * 6 + i) * 30 * u + k * W * 0.25, fy - big - k * fy * 0.7, 14 * u + 6 * u * (1 - k), Math.sin(k * 8) * 0.3, 1 - k);
+        }
+        break;
+      }
+      case 'spider': {
+        // 거미가 박자에 맞춰 줄을 타고 오르내려요. 비가 오다가 해가 떠요
+        const sx = R, top = fy * 0.04, sy = fy * (0.2 + 0.42 * (0.5 + 0.5 * Math.sin(b * Math.PI / 4)));
+        g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 1.6 * u;
+        g.beginPath(); g.moveTo(sx, top); g.lineTo(sx, sy); g.stroke();
+        emo('🕷️', sx, sy + big * 0.3, big * 0.8 * (1 + kick * 0.1), Math.sin(t * 4) * 0.12);
+        const sunny = Math.floor(b / 12) % 2 === 1;
+        if (!sunny) {
+          g.strokeStyle = 'rgba(220,235,255,0.7)'; g.lineWidth = 1.4 * u;
+          for (let i = 0; i < 16; i++) { const x = (i * 53 + t * 40) % W, y = (t * 260 + i * 71) % fy; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 3 * u, y + 9 * u); g.stroke(); }
+        }
+        emo(sunny ? '☀️' : '🌧️', L, fy * 0.24, big * 0.9 * (1 + kick * 0.08));
+        emo('🕸️', L + 6 * u, fy - big * 0.45, big * 0.85, 0, 0.8);
+        break;
+      }
       case 'king':
         emo('🏔️', W * 0.5, fy - big * 0.4, big * 2.6, 0, 0.35);
         emo('🏰', L, fy - big * 0.55, big * 1.1);

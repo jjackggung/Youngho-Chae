@@ -1,7 +1,10 @@
-# 쾅쾅 뭉치 지도 만들기 도구. 사용법: python3 tools/make_levels.py > js/maps.js  (지도 미리보기: python3 tools/make_levels.py show)
+# 쾅쾅 뭉치 지도 만들기 도구. 사용법: python3 tools/make_levels.py > js/maps.js  (지도 미리보기: python3 tools/make_levels.py show [이름])
+# 10단계: 사막, 바닷가, 바나나 마을, 얼음 동굴, 화산, 곰 동굴, 오싹 숲, 노래 동굴, 거미 동굴, 티라노 대왕의 성
 import json
 import random
 import sys
+
+SOLID = 'dgsRbcx#wM%oCYq'
 
 
 class M:
@@ -54,6 +57,22 @@ class M:
         s.put(x, y, 'T')
         s.signs[f'{x},{y}'] = text
 
+    def resign(s, x, y, text):
+        # 이미 있는 표지판의 글만 바꿔요
+        assert s.get(x, y) == 'T' and f'{x},{y}' in s.signs, ('no sign here', x, y, s.get(x, y))
+        s.signs[f'{x},{y}'] = text
+
+    def place(s, x, y, c, ok='.'):
+        # 정해 둔 글자 위에만 놓아요 (실수로 벽이나 다른 물건을 지우지 않게)
+        assert s.get(x, y) in ok, ('place blocked', c, x, y, s.get(x, y))
+        s.put(x, y, c)
+
+    def swap_all(s, a, b):
+        for row in s.g:
+            for i, c in enumerate(row):
+                if c == a:
+                    row[i] = b
+
     def ladder(s, x, y0, y1):
         # 사다리는 맨 마지막에 놓아요 (나중에 판 방이 사다리를 지우지 않게)
         s.ladders.append((x, y0, y1))
@@ -67,7 +86,16 @@ class M:
         # 2칸 x 2칸 물음표 바위. 왼쪽 위가 q, 나머지는 %
         s.rect(x, y, x + 1, y + 1, '%')
         s.put(x, y, 'q')
-        s.quizzes[f'{x},{y}'] = {'game': game, 'kb': kb}
+        s.quizzes[f'{x},{y}'] = {'game': game, 'md': kb}
+
+    def quiz_floor(s, x, y, game, kb=0, ok='.B'):
+        # 바닥 위에 바로 놓이는 물음표 바위 (위는 비어 있고 아래는 단단해야 해요)
+        for dx in (0, 1):
+            for dy in (0, 1):
+                assert s.get(x + dx, y + dy) in ok, ('quiz cell busy', game, x, y, (x + dx, y + dy), s.get(x + dx, y + dy))
+            assert s.get(x + dx, y - 1) in '.B', ('quiz no headroom', game, x, y, s.get(x + dx, y - 1))
+            assert s.get(x + dx, y + 2) in SOLID, ('quiz no floor', game, x, y, s.get(x + dx, y + 2))
+        s.quiz(x, y, game, kb)
 
     def numpuz_at(s, kind, x, y, carve=False):
         # 숫자 블록 퍼즐: 숫자 블록 3개 (x, x+2, x+4) + 금빛 우리 2칸 x 2칸 (x+6..x+7, y-1..y).
@@ -84,6 +112,29 @@ class M:
             s.put(x + dx, y, 'o')
         s.rect(x + 6, y - 1, x + 7, y, 'C')
         s.numpuz[f'{x},{y}'] = {'kind': kind, 'blocks': [[x, y], [x + 2, y], [x + 4, y]], 'cage': [x + 6, y - 1, x + 7, y]}
+
+    def icicles(s, rng, x0, x1, y0, y1, gap=4, avoid=()):
+        # 천장 아래 빈칸에 고드름(I)을 달아요. 아래로 3칸 이상 비어 있고, 9칸 안에 바닥이 있어야 해요.
+        cands = []
+        for x in range(x0, x1 + 1):
+            if any(abs(x - ax) <= 3 for ax in avoid):
+                continue
+            for y in range(y0, y1 + 1):
+                if s.get(x, y) != '.' or s.get(x, y - 1) not in 'dsRc#b':
+                    continue
+                free = 0
+                while free < 12 and s.get(x, y + free) == '.':
+                    free += 1
+                if 3 <= free <= 9 and s.get(x, y + free) in SOLID + '=':
+                    cands.append((x, y))
+        chosen = []
+        for (x, y) in cands:
+            if any(abs(x - cx) < gap and abs(y - cy) < 7 for (cx, cy) in chosen):
+                continue
+            if rng.random() < 0.75:
+                chosen.append((x, y))
+                s.put(x, y, 'I')
+        return len(chosen)
 
     def check(s, name):
         for k in list(s.signs):
@@ -103,18 +154,22 @@ class M:
         for y in range(s.h):
             for x in range(s.w):
                 c = s.g[y][x]
-                if c in '12345':
+                if c in '123456':
                     ids.append(int(c))
                     if s.get(x - 1, y) in '#MZ':
-                        print('  WARNING', name, 'king banana next to unbreakable', c, file=sys.stderr)
-        ids += [q['kb'] for q in s.quizzes.values() if q['kb']]
+                        print('  WARNING', name, 'medal next to unbreakable', c, file=sys.stderr)
+        ids += [q['md'] for q in s.quizzes.values() if q['md']]
         return sorted(ids)
+
+    def count(s, c):
+        return sum(row.count(c) for row in s.g)
 
     def rows(s):
         return [''.join(r) for r in s.g]
 
 
-def stage_jungle():
+# ===================== 예전 지도 바탕 (5층까지 쓰던 지도들) =====================
+def base_jungle():
     rng = random.Random(11)
     W, H = 84, 34
     m = M(W, H, '.')
@@ -221,7 +276,7 @@ def stage_jungle():
     return m
 
 
-def stage_mushroom():
+def base_mushroom():
     rng = random.Random(55)
     W, H = 88, 36
     m = M(W, H, 'd')
@@ -304,7 +359,7 @@ def stage_mushroom():
     return m
 
 
-def stage_sand():
+def base_sand():
     rng = random.Random(22)
     W, H = 90, 40
     m = M(W, H, 'd')
@@ -397,7 +452,7 @@ def stage_sand():
     return m
 
 
-def stage_dino():
+def base_dino():
     rng = random.Random(66)
     W, H = 90, 38
     m = M(W, H, 'd')
@@ -491,7 +546,7 @@ def stage_dino():
     return m
 
 
-def stage_ice():
+def base_ice():
     rng = random.Random(33)
     W, H = 90, 40
     m = M(W, H, 'd')
@@ -578,7 +633,7 @@ def stage_ice():
     return m
 
 
-def stage_candy():
+def base_candy():
     rng = random.Random(77)
     W, H = 90, 38
     m = M(W, H, 'd')
@@ -672,7 +727,7 @@ def stage_candy():
     return m
 
 
-def stage_lava():
+def base_lava():
     rng = random.Random(44)
     W, H = 90, 40
     m = M(W, H, 'd')
@@ -775,33 +830,432 @@ def stage_lava():
     return m
 
 
-def stage_boss():
-    W, H = 40, 18
+
+
+def drop(m, x, y):
+    # (x, y) 에서 아래로 내려가서 바닥 바로 위 빈칸을 찾아요
+    while m.get(x, y + 1) == '.':
+        y += 1
+    return y
+
+
+def stock(m, cx, cy, mid=None, xs=(-2, -1, 1, 2)):
+    # 동굴 바닥에 바나나를 깔고 가운데에 친구(적, 하트)를 놓아요
+    for dx in xs:
+        if m.get(cx + dx, cy) == '.':
+            m.put(cx + dx, drop(m, cx + dx, cy), 'B')
+    if mid and m.get(cx, cy) == '.':
+        m.put(cx, drop(m, cx, cy), mid)
+
+
+def canopy(m, x0, x1, y):
+    # 천막 지붕 (한쪽으로만 통과하는 발판). 모래폭풍을 막아 줘요
+    m.rect(x0, y, x1, y, '=')
+
+
+def tunnel(m, x0, x1, top, fill='s'):
+    # 바위 언덕을 뚫은 굴. 지붕이 있어서 태풍을 피할 수 있어요
+    m.rect(x0, top, x1, 9, fill)
+    m.rect(x0, top, x1, top, 'g')
+    m.rect(x0, 7, x1, 9, '.')
+
+
+# ===================== 1단계: 모래바람 사막 (모래폭풍 피하기) =====================
+def stage_desert():
+    rng = random.Random(101)
+    W, H = 96, 34
     m = M(W, H, '.')
-    m.rect(0, 15, W - 1, H - 1, '#')
-    m.rect(3, 11, 8, 11, '='); m.rect(31, 11, 36, 11, '='); m.rect(16, 7, 23, 7, '=')
-    m.ladder(9, 11, 14); m.ladder(30, 11, 14); m.ladder(24, 7, 14)
-    m.rect(0, 12, 1, 14, 'b'); m.rect(38, 12, 39, 14, 'b')
-    m.put(19, 6, 'h'); m.put(20, 6, 'h')
-    m.put(5, 14, 'P')
-    m.put(24, 3, 'K')
-    for x in (4, 5, 7, 32, 33, 35):
-        m.put(x, 10, 'B')
+    m.rect(0, 10, W - 1, H - 1, 'd'); m.rect(0, 10, W - 1, 10, 'g')
+    for _ in range(24):
+        cx = rng.randint(2, W - 3); cy = rng.randint(14, H - 2)
+        m.ell(cx, cy, rng.randint(1, 3), rng.randint(1, 2), 's', only='d')
+    for x in range(W):
+        for y in range(H - 3, H):
+            if rng.random() < 0.7:
+                m.put(x, y, 's')
+    m.sprinkle(0, 11, W - 1, H - 1, 'b', 0.035, 'd', rng)
+    m.sprinkle(0, 18, W - 1, H - 1, 'c', 0.012, 'ds', rng)
+
+    # 출발: 천막 아래
+    canopy(m, 0, 6, 5)
+    m.put(2, 9, 'P')
+    m.sign(4, 9, '{call}, 안녕! 나는 뭉치야. {move} 눌러서 오른쪽으로 가 보자!')
+    for x in range(6, 10):
+        m.put(x, 9, 'B')
+    # 점프: 모래 언덕 (위에 천막)
+    m.sign(10, 9, '{jump} 누르면 점프! 모래 언덕 위로 폴짝!')
+    m.rect(12, 8, 17, 9, 'd'); m.rect(12, 8, 17, 8, 'g')
+    canopy(m, 12, 18, 4)
+    for (x, y) in [(11, 6), (13, 6), (15, 6), (17, 6)]:
+        m.put(x, y, 'B')
+    # 펀치: 모래 기둥
+    m.sign(19, 9, '{punch} 누르면 펀치! 모래벽을 쾅쾅 부숴 봐!')
+    m.rect(21, 4, 23, 9, 'd'); m.rect(21, 4, 23, 4, 'g'); m.put(22, 6, 'b')
+    # 바나나 블록
+    m.sign(25, 9, '바나나 블록을 부수면 바나나가 와르르! 냠냠!')
+    m.rect(26, 9, 29, 9, 'b'); m.rect(27, 8, 28, 8, 'b')
+    # 물음표 바위 (더하기) → 금메달 4
+    m.quiz(31, 8, 'add', 4)
+    # 미션 안내 + 천막 1
+    canopy(m, 35, 41, 5)
+    m.sign(36, 9, '미션! 모래폭풍이 오면 지붕 밑이나 땅속 동굴로 쏙! 폭풍을 3번 잘 피하면 성공!')
+    for x in (38, 39, 40):
+        m.put(x, 9, 'B')
+    # 땅파기 → 동굴 속 금메달 1
+    m.rect(43, 14, 53, 17, 's')
+    m.rect(45, 11, 51, 13, 'd')
+    m.rect(44, 14, 52, 16, '.')
+    m.put(48, 15, '1')
+    for x in (45, 46, 47, 49):
+        m.put(x, 16, 'B')
+    m.put(50, 16, 'w')
+    m.ladder(52, 10, 16)
+    m.sign(45, 9, '{down} 누른 채로 {punch}! 땅을 파고 내려가요. 바로 아래에 금메달이 있어!')
+    m.sign(51, 16, '사다리에서 {up} 누르면 올라가요!')
+    m.sign(44, 16, '{clap} 누르면 짝짝! 숨은 금메달이 있는 쪽을 알려 줘요.')
+    # 깃발 + 두더지 (천막 2)
+    canopy(m, 53, 58, 5)
+    m.put(54, 9, 'F')
+    m.sign(56, 9, '두더지 졸병이다! 펀치하거나 위에서 꾹 밟아요!')
+    m.put(57, 9, 'e'); m.put(58, 9, 'e')
+    # 바위 언덕 위 금메달 2 + 언덕 아래 피난 굴
+    m.rect(61, 3, 67, 9, 'd'); m.rect(61, 3, 67, 3, 'g')
+    m.rect(63, 7, 67, 9, '.')
+    for x in (64, 65, 66):
+        m.put(x, 9, 'B')
+    m.ladder(60, 3, 9)
+    m.sign(59, 9, '언덕 위에 금메달이 반짝! 사다리나 벽을 타고 올라가 봐!')
+    m.put(64, 1, '2')
+    for x in (63, 65, 66):
+        m.put(x, 2, 'B')
+    m.sign(62, 2, '높이 점프! 공중에서 {down} 누른 채로 {punch} 하면 쿵 내려찍기!')
+    # 단단한 바위 속 금메달 3
+    m.rect(71, 7, 73, 9, 'R'); m.put(72, 8, '3')
+    m.sign(69, 9, '단단한 바위! 여러 번 쾅쾅 쳐 봐. 안에 뭔가 반짝여!')
+    # 천막 3 + 물음표 바위 (영어 단어)
+    canopy(m, 75, 80, 5)
+    m.quiz(77, 8, 'word')
+    # 폭탄 블록
+    m.rect(83, 7, 87, 9, 's')
+    for (x, y) in [(83, 8), (83, 9), (84, 8), (86, 9), (87, 8)]:
+        m.put(x, y, 'x')
+    m.sign(82, 9, '빨간 폭탄 블록을 치면... 펑!')
+    # 구멍 + 문 방
+    m.rect(89, 10, 92, 21, '.')
+    m.rect(68, 22, 94, 27, '.')
+    m.rect(67, 28, 95, 28, 's')
+    m.rect(89, 14, 90, 14, '=')
+    m.ladder(92, 10, 27)
+    for y in (11, 12, 13):
+        m.put(91, y, 'B')
+    for y in (15, 16, 17):
+        m.put(90, y, 'B')
+    for y in (19, 20, 21):
+        m.put(91, y, 'B')
+    m.sign(88, 9, '이 구멍 아래에 다음 단계로 가는 문이 있어요! 사다리로 내려가요.')
+    m.put(80, 25, 'D')
+    m.put(90, 27, 'F')
+    m.put(86, 27, 'e')
+    m.sign(88, 27, '문 둘레의 금색 블록과 반짝이는 쇠 블록은 절대 안 부서져요!')
+    for x in (83, 84, 85):
+        m.put(x, 27, 'B')
+    m.numpuz_at('count', 69, 27)
+    # 땅속 동굴들
+    caves = [(10, 18, 3, 2), (24, 24, 4, 2), (35, 19, 3, 2), (64, 17, 3, 1), (78, 16, 3, 2), (9, 25, 2, 2)]
+    for (cx, cy, rx, ry) in caves:
+        m.ell(cx, cy, rx, ry, '.')
+    stock(m, 10, 18, 'e'); stock(m, 24, 24, 'k'); stock(m, 35, 19, 'h'); stock(m, 64, 17, None); stock(m, 78, 16, 'e')
+    m.put(64, 16, 'v')
+    # 단단한 바위 방 금메달 5
+    m.rect(56, 23, 62, 27, 'R'); m.rect(57, 24, 61, 26, '.')
+    m.put(59, 25, '5')
+    for x in (57, 58, 60, 61):
+        m.put(x, 26, 'B')
+    m.put(55, 25, 'x'); m.put(55, 26, 'x')
+    # 깊은 굴: 물음표 바위 (미로) → 금메달 6
+    m.room(16, 28, 31, 31, rng, 1)
+    m.rect(16, 32, 31, 32, 's')
+    m.quiz_floor(28, 30, 'maze', 6)
+    m.sign(25, 31, '물음표 바위! 미로 길을 찾으면 금메달이 나와요!')
+    for x in (18, 19, 21, 22):
+        m.put(x, 31, 'B')
+    m.put(23, 31, 'h')
+    # 깊은 곳 보물 (수정) + 올라오는 사다리
+    m.ell(6, 30, 2, 2, 's')
+    for (x, y) in [(4, 29), (8, 31), (6, 28), (8, 29), (6, 30), (5, 30)]:
+        m.put(x, y, 'c')
+    m.ladder(1, 10, 30)
+    m.rect(2, 30, 3, 31, '.')
     return m
 
 
-STAGE_FUNCS = [('jungle', stage_jungle), ('mushroom', stage_mushroom), ('sand', stage_sand), ('dino', stage_dino),
-               ('ice', stage_ice), ('candy', stage_candy), ('lava', stage_lava), ('boss', stage_boss)]
+# ===================== 2단계: 출렁출렁 바닷가 (태풍 피하기) =====================
+def stage_sea():
+    rng = random.Random(202)
+    W, H = 96, 34
+    m = M(W, H, '.')
+    m.rect(0, 10, W - 1, H - 1, 'd'); m.rect(0, 10, W - 1, 10, 'g')
+    for _ in range(26):
+        cx = rng.randint(2, W - 3); cy = rng.randint(13, H - 2)
+        m.ell(cx, cy, rng.randint(1, 3), rng.randint(1, 2), 's', only='d')
+    for _ in range(8):
+        m.ell(rng.randint(2, W - 3), rng.randint(20, H - 2), rng.randint(1, 2), rng.randint(1, 2), 'R', only='ds')
+    for x in range(W):
+        for y in range(H - 3, H):
+            if rng.random() < 0.7:
+                m.put(x, y, 's')
+    m.sprinkle(0, 11, W - 1, H - 1, 'b', 0.035, 'd', rng)
+    m.sprinkle(0, 16, W - 1, H - 1, 'c', 0.014, 'ds', rng)
+
+    m.put(3, 9, 'P')
+    m.sign(5, 9, '새로운 힘! {grab} 누르면 블록을 번쩍! 한 번 더 누르면 휙 던지기!')
+    m.put(8, 9, 'd'); m.put(9, 9, 'b'); m.put(9, 8, 'b')
+    m.sign(11, 9, '미션! 태풍이 오면 바위 동굴이나 땅속으로 숨어요! 태풍을 3번 잘 피하면 성공!')
+    # 바위 굴 1
+    tunnel(m, 14, 22, 5)
+    for x in range(16, 21):
+        m.put(x, 9, 'B')
+    # 보물 상자 (금 간 유리) → 금메달 1
+    m.sign(24, 9, '보물 상자의 금 간 유리는 블록을 던져야만 깨져요! {grab} 두 번!')
+    m.rect(26, 6, 30, 9, '#'); m.rect(27, 7, 29, 8, '.')
+    m.put(26, 7, 'Y'); m.put(26, 8, 'Y')
+    m.put(28, 7, '1'); m.put(27, 8, 'B'); m.put(29, 8, 'B')
+    # 물음표 바위 (영어 단어) → 금메달 4
+    m.quiz(33, 8, 'word', 4)
+    # 바위 굴 2 (깃발)
+    tunnel(m, 37, 45, 4)
+    m.put(40, 9, 'F')
+    for x in (42, 43, 44):
+        m.put(x, 9, 'B')
+    # 통통 블록 → 하늘 섬 금메달 2
+    m.sign(47, 9, '통통 블록을 밟으면 높이 뛰어올라요!')
+    m.put(49, 9, 'u')
+    m.rect(50, 3, 55, 3, '=')
+    m.put(53, 1, '2')
+    for x in (50, 51, 54, 55):
+        m.put(x, 2, 'B')
+    # 바위 굴 3: 천장 바위 속 금메달 3
+    tunnel(m, 57, 67, 3)
+    m.rect(61, 5, 63, 6, 'R'); m.put(62, 6, '3')
+    m.sign(59, 9, '굴 천장의 바위 속에 뭔가 반짝여! {up} 누른 채로 {punch}!')
+    for x in (64, 65, 66):
+        m.put(x, 9, 'B')
+    m.put(65, 9, 'w')
+    # 숫자 블록 퍼즐 (더하기)
+    m.numpuz_at('add', 70, 9)
+    # 바위 굴 4
+    tunnel(m, 79, 86, 5)
+    m.put(82, 9, 'k')
+    # 구멍 + 문 방
+    m.sign(88, 9, '이 구멍 아래에 다음 단계로 가는 문이 있어요!')
+    m.rect(89, 10, 92, 21, '.')
+    m.rect(66, 22, 94, 27, '.')
+    m.rect(65, 28, 95, 28, 's')
+    m.rect(89, 15, 90, 15, '=')
+    m.ladder(92, 10, 27)
+    for y in (11, 12, 13, 17, 18, 19):
+        m.put(91, y, 'B')
+    m.put(75, 25, 'D')
+    m.put(88, 27, 'F')
+    m.put(84, 27, 'k'); m.put(70, 27, 'e')
+    for x in (80, 81, 82, 86):
+        m.put(x, 27, 'B')
+    m.put(68, 27, 'h')
+    m.put(35, 9, 'k'); m.put(69, 9, 'k')
+    # 땅속 동굴들
+    caves = [(10, 17, 3, 2), (22, 20, 4, 1), (44, 17, 3, 2), (56, 22, 4, 2), (12, 26, 3, 1), (78, 16, 3, 2)]
+    for (cx, cy, rx, ry) in caves:
+        m.ell(cx, cy, rx, ry, '.')
+    stock(m, 10, 17, 'k'); stock(m, 22, 20, 'e'); stock(m, 44, 17, 'h'); stock(m, 56, 22, 'k'); stock(m, 12, 26, 'e'); stock(m, 78, 16, None)
+    m.put(44, 15, 'v'); m.put(78, 15, 'v')
+    # 진주 무더기 속 금메달 5
+    m.ell(31, 22, 3, 2, 'c')
+    m.put(31, 22, '5')
+    # 깊은 굴: 물음표 바위 (미로 → 금메달 6, 문장 순서)
+    m.room(38, 28, 56, 31, rng, 1)
+    m.rect(38, 32, 56, 32, 's')
+    m.quiz_floor(52, 30, 'maze', 6)
+    m.quiz_floor(41, 30, 'order')
+    for x in (45, 46, 48, 49):
+        m.put(x, 31, 'B')
+    m.put(47, 31, 'e')
+    m.sign(50, 31, '물음표 바위! 미로 길을 찾으면 금메달이 나와요!')
+    m.ladder(1, 10, 30)
+    m.rect(2, 30, 3, 31, '.')
+    m.ell(6, 30, 2, 1, 's')
+    for (x, y) in [(5, 30), (7, 30), (6, 29)]:
+        m.put(x, y, 'c')
+    return m
+
+
+# ===================== 3단계: 흔들흔들 바나나 마을 (지진 대비하기) =====================
+def stage_land():
+    m = base_jungle()
+    m.resign(4, 11, '새로운 힘! 공중에서 {jump} 한 번 더 누르면 두 번 점프!')
+    m.resign(11, 11, '지진 미션! 비상 가방에 넣을 물, 손전등, 구급상자를 찾아요!')
+    m.resign(18, 9, '지진이 나면 튼튼한 탁자 밑으로 쏙! 머리를 지켜요.')
+    m.resign(23, 9, '흔들림이 멈추면 초록 깃발 대피소로 가요!')
+    m.resign(31, 9, '{down} 누른 채로 {punch}! 땅을 파고 내려가요. 바로 아래에 금메달이 있어!')
+    m.resign(30, 16, '{clap} 누르면 짝짝! 숨은 금메달이 있는 쪽을 알려 줘요.')
+    m.resign(44, 9, '절벽 위에 금메달이 반짝! 사다리나 벽을 타고 올라가 봐!')
+    m.resign(70, 9, '이 구멍 아래에 다음 단계로 가는 문이 있어요! 사다리로 내려가요.')
+    # 비상 가방 물건 (i) 3개
+    m.place(34, 16, 'i')
+    m.place(49, 3, 'i')
+    m.place(21, 26, 'i')
+    # 튼튼한 탁자 (t, 2칸)
+    m.place(15, 9, 't')
+    m.place(32, 9, 't')
+    m.place(50, 3, 't', '.B')
+    m.place(62, 27, 't')
+    m.place(11, 21, 't')
+    m.place(27, 26, 't')
+    # 대피소
+    m.place(36, 9, 'E')
+    # 깊은 굴: 물음표 바위 (미로) → 금메달 6
+    m.quiz_floor(39, 29, 'maze', 6)
+    return m
+
+
+# ===================== 4단계: 꽁꽁 얼음 동굴 (고드름 피하기) =====================
+def stage_ice():
+    m = base_ice()
+    rng = random.Random(404)
+    m.resign(5, 9, '새로운 힘! 바나나 40개를 모으면 {super} 눌러 슈퍼 뭉치로 변신!')
+    m.sign(18, 9, '미션! 천장 고드름이 흔들리면 얼른 피해요! 10번 피하면 성공!')
+    m.resign(52, 14, '얼음 탑 꼭대기에 금메달! 사다리로 올라가요.')
+    m.resign(58, 25, '뾰족 얼음 가시는 아야! 조심조심!')
+    # 미로 바위 → 금메달 6
+    m.quiz_floor(27, 30, 'maze', 6)
+    n = m.icicles(rng, 2, m.w - 3, 1, m.h - 2, gap=4, avoid=(3, 5, 85, 86))
+    print('  ice icicles', n, file=sys.stderr)
+    return m
+
+
+# ===================== 5단계: 부글부글 화산 (용암과 불꽃 피하기) =====================
+def stage_volcano():
+    m = base_lava()
+    m.resign(5, 8, '새로운 힘! 바나나 자석! 멀리 있는 바나나도 쏙쏙 끌려와요.')
+    m.sign(14, 8, '미션! 화산이 부글부글하면 불꽃이 떨어져요. 빨간 그림자를 보고 피해요! 15번 피하면 성공!')
+    m.resign(61, 15, '검은 바위 금고! 여러 번 쾅쾅 쳐 봐!')
+    m.resign(42, 36, '물음표 바위! 빼기 문제를 풀면 금메달!')
+    m.resign(81, 36, '다음은 깜깜한 곰 동굴이에요. 금메달을 모으고 미션을 마치면 문이 열려요!')
+    m.quiz_floor(75, 21, 'maze', 6)
+    return m
+
+
+# ===================== 6단계: 깜깜 곰 동굴 (곰 피하기) =====================
+def stage_dark():
+    m = base_dino()
+    m.resign(5, 8, '새로운 힘! 왕주먹! 펀치가 더 세지고, 한 번에 더 넓게 부서져요!')
+    m.resign(18, 8, '쉿! 곰이 자고 있어요. {down} 누른 채로 걸으면 살금살금! 깨우지 말고 지나가요.')
+    m.resign(28, 14, '공룡 화석 머리 속에 금메달이 숨어 있대!')
+    m.resign(58, 28, '물음표 바위! 같은 그림 짝을 찾으면 금메달!')
+    m.put(44, 14, '.'); m.put(77, 28, '.')
+    # 잠자는 곰 (O)
+    m.place(21, 8, 'O')
+    m.place(40, 14, 'O')
+    m.place(75, 28, 'O')
+    m.place(81, 35, 'O')
+    # 횃불 (l)
+    for (x, y) in [(2, 6), (19, 6), (26, 12), (46, 12), (36, 6), (57, 26), (79, 26), (62, 33), (74, 32), (87, 33), (6, 30), (30, 21)]:
+        m.place(x, y, 'l')
+    m.quiz_floor(37, 34, 'maze', 6)
+    return m
+
+
+# ===================== 7단계: 오싹오싹 숲 (금메달 찾고 빠져나가기) =====================
+def stage_forest():
+    m = base_mushroom()
+    # 천장을 걷어서 밤하늘이 보이는 숲으로
+    for y in (0, 1):
+        for x in range(1, m.w - 1):
+            if m.get(x, y) == 'd':
+                m.put(x, y, '.')
+    m.resign(5, 15, '새로운 힘! 하트가 하나 더 생겼어요! 이제 하트 5개!')
+    m.sign(7, 15, '미션! 오싹한 숲에서 금메달 6개를 모두 찾아야 문이 열려요. 유령은 펀치로 펑!')
+    m.resign(28, 15, '버섯 집 안에 금메달이 숨어 있대!')
+    m.resign(54, 15, '물음표 바위! 펀치하면 미로 놀이가 나와요. 길을 찾으면 금메달!')
+    # 뿌리 바위 속 금메달 6
+    assert m.get(17, 30) == 'R' and m.get(16, 30) == 'R', ('forest medal 6 rock', m.get(16, 30), m.get(17, 30))
+    m.put(17, 30, '6')
+    m.quiz_floor(13, 22, 'word')
+    # 유령 (G)
+    for (x, y) in [(22, 5), (40, 9), (62, 10), (76, 4), (44, 21), (72, 31)]:
+        m.place(x, y, 'G')
+    return m
+
+
+# ===================== 8단계: 노래하는 동굴 (오싹해지지 않고 나가기) =====================
+def stage_echo():
+    m = base_candy()
+    m.swap_all('j', 'e')
+    m.swap_all('f', 'v')
+    m.resign(5, 8, '새로운 힘! 슈퍼 뭉치 시간이 더 길어졌어요!')
+    m.sign(14, 8, '미션! 노래 상자 소리를 오래 들으면 오싹오싹! 상자를 펀치 3번으로 멈춰요. 5개 멈추면 성공! 등불 옆은 따뜻해요.')
+    m.resign(20, 13, '통통 블록을 밟으면 높이 뛰어요!')
+    m.resign(40, 13, '보라 바위 속에 금메달이 들어 있대!')
+    m.resign(55, 13, '물음표 바위! 영어 문장을 읽으면 금메달!')
+    m.resign(60, 13, '사다리로 내려가요!')
+    m.resign(34, 30, '수정 가시는 아야! 조심조심!')
+    # 노래 상자 (N)
+    for (x, y) in [(26, 13), (37, 13), (62, 13), (32, 30), (48, 30), (56, 30), (82, 36), (13, 34)]:
+        m.place(x, y, 'N')
+    # 등불 (l)
+    for (x, y) in [(18, 13), (52, 13), (24, 30), (40, 30), (64, 30), (73, 34), (8, 33), (3, 6)]:
+        m.place(x, y, 'l')
+    m.place(84, 21, '6')
+    return m
+
+
+# ===================== 9단계: 거미줄 동굴 (거미줄 피하기) =====================
+def stage_spider():
+    m = base_sand()
+    m.swap_all('v', 'S')
+    m.resign(5, 8, '새로운 힘! 하트가 또 하나! 이제 하트 6개!')
+    m.sign(13, 8, '미션! 거미가 거미줄을 쏴요. 거미줄을 피하거나 펀치로 팡! 10번 피하면 성공!')
+    m.resign(16, 8, '게는 단단해서 두 번 쳐야 해요!')
+    m.resign(26, 14, '모래 피라미드 안에 금메달이 숨어 있대!')
+    m.resign(39, 14, '거미는 펀치하면 줄을 타고 위로 도망가요!')
+    m.resign(81, 37, '이 문 너머에 티라노 대왕이 있어요! 금메달을 모으고 미션을 마치면 열려요.')
+    for (x, y) in [(52, 21), (68, 22), (76, 34), (80, 33), (12, 19)]:
+        m.place(x, y, 'S')
+    m.quiz_floor(28, 35, 'maze', 6)
+    return m
+
+
+# ===================== 10단계: 티라노 대왕의 성 =====================
+def stage_trex():
+    W, H = 48, 20
+    m = M(W, H, '.')
+    m.rect(0, 17, W - 1, H - 1, '#')
+    m.rect(4, 13, 9, 13, '='); m.rect(38, 13, 43, 13, '='); m.rect(19, 9, 28, 9, '=')
+    m.ladder(10, 13, 16); m.ladder(37, 13, 16); m.ladder(29, 9, 16)
+    m.rect(0, 14, 1, 16, 'b'); m.rect(46, 14, 47, 16, 'b')
+    m.put(23, 8, 'h'); m.put(24, 8, 'h')
+    m.put(5, 16, 'P')
+    m.put(32, 4, 'K')
+    for x in (4, 5, 8, 9, 38, 39, 42, 43):
+        m.put(x, 12, 'B')
+    for x in (20, 21, 26, 27):
+        m.put(x, 8, 'B')
+    return m
+
+
+STAGE_FUNCS = [('desert', stage_desert), ('sea', stage_sea), ('land', stage_land), ('ice', stage_ice), ('volcano', stage_volcano),
+               ('dark', stage_dark), ('forest', stage_forest), ('echo', stage_echo), ('spider', stage_spider), ('trex', stage_trex)]
 
 out = {}
 for name, fn in STAGE_FUNCS:
     mp = fn()
     mp.finish()
     ids = mp.check(name)
-    if name != 'boss' and ids != [1, 2, 3, 4, 5]:
-        print('ERROR', name, 'king banana ids', ids, file=sys.stderr)
+    if name != 'trex' and ids != [1, 2, 3, 4, 5, 6]:
+        print('ERROR', name, 'medal ids', ids, file=sys.stderr)
         sys.exit(1)
-    print(name, 'ok', len(mp.rows()[0]), 'x', len(mp.rows()), 'quizzes', mp.quizzes, 'numpuz', {k: v['kind'] for k, v in mp.numpuz.items()}, file=sys.stderr)
+    extra = {c: mp.count(c) for c in 'itEOlGNSI' if mp.count(c)}
+    print(name, 'ok', len(mp.rows()[0]), 'x', len(mp.rows()), 'quizzes', {k: (v['game'], v['md']) for k, v in mp.quizzes.items()},
+          'numpuz', {k: v['kind'] for k, v in mp.numpuz.items()}, extra, file=sys.stderr)
     out[name] = {'rows': mp.rows(), 'signs': mp.signs, 'quizzes': mp.quizzes, 'numpuz': mp.numpuz}
 
 if len(sys.argv) > 1 and sys.argv[1] == 'show':
